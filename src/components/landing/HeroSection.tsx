@@ -4,13 +4,14 @@ import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip';
 import { FaceCanvas } from '@/components/ping/FaceCanvas';
 import { DeviceShell } from './DeviceShell';
-import { motion, useAnimation } from 'framer-motion';
+import { motion, useAnimation, useReducedMotion } from 'framer-motion';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import { themePresets } from '@/lib/themes';
 import type { ThemePreset } from '@/lib/types';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { playSwatchPop } from '@/lib/audio';
 import { useHaptics } from '@/hooks/useHaptics';
+import pingFace from '@/assets/ping-face.webp';
 
 interface Particle {
   id: number;
@@ -29,16 +30,22 @@ export function HeroSection() {
   const [particles, setParticles] = useState<Particle[]>([]);
   const { vibrate } = useHaptics();
   const faceControls = useAnimation();
+  const reduceMotion = useReducedMotion();
   const hasMounted = useRef(false);
 
   useEffect(() => {
+    if (reduceMotion) {
+      faceControls.stop();
+      faceControls.set({ opacity: 1, scale: 1 });
+      return;
+    }
     if (!hasMounted.current) {
       faceControls.start({ opacity: 1, scale: 1, transition: { duration: 0.5, delay: 0.15, ease: [0.16, 1, 0.3, 1] } });
       hasMounted.current = true;
       return;
     }
     faceControls.start({ scale: [1, 1.02, 1], transition: { duration: 0.25, ease: 'easeOut' } });
-  }, [theme, faceControls]);
+  }, [theme, faceControls, reduceMotion]);
 
   const spawnParticles = useCallback((e: React.MouseEvent<HTMLButtonElement>, color: string) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -70,35 +77,39 @@ export function HeroSection() {
   }, []);
 
   return (
-    <section className="relative pt-36 sm:pt-40 pb-16 px-5 sm:px-8">
-      <div
-        className="absolute top-24 right-[8%] w-[560px] h-[420px] rounded-full opacity-[0.14] blur-[120px] pointer-events-none transition-[background] duration-400 ease-in-out"
-        style={{ background: 'radial-gradient(circle, hsl(var(--glow-primary)), transparent 70%)' }}
-        aria-hidden="true"
-      />
+    <section className="ping-hero relative pt-28 sm:pt-32 pb-16 px-5 sm:px-8">
+      <div className="ping-hero-ripples" aria-hidden="true" />
 
-      <div className="relative max-w-6xl mx-auto grid items-center gap-14 lg:gap-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,500px)]">
-        <div className="flex flex-col items-center text-center lg:items-start lg:text-left gap-7">
-          <div className="inline-flex items-center gap-2.5 h-7 px-3 rounded-lg border border-border/60 font-mono text-[11px] tracking-[0.1em] text-muted-foreground">
-            <span className="h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_8px_hsl(var(--primary))]" aria-hidden="true" />
-            OPEN SOURCE · NOTIFICATION FACE
+      <div className="relative max-w-6xl mx-auto grid items-center gap-9 sm:gap-14 lg:gap-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,500px)]">
+        <div className="flex flex-col items-center text-center lg:items-start lg:text-left gap-5 sm:gap-7">
+          <div className="flex items-center gap-3 sm:gap-4">
+            <img
+              src={pingFace}
+              alt=""
+              width={640}
+              height={390}
+              className="ping-mascot w-[104px] sm:w-[132px]"
+            />
+            <div className="text-left">
+              <p className="text-base font-bold text-[hsl(var(--caiman-olive))]">Meet Ping</p>
+              <p className="text-sm text-muted-foreground">From the Socialocca rainforest</p>
+            </div>
           </div>
 
-          <h1 className="text-5xl sm:text-6xl lg:text-[76px] font-bold leading-[0.98] tracking-[-0.045em] max-w-2xl">
+          <h1 className="text-[2.75rem] sm:text-6xl xl:text-[76px] font-bold leading-[1.02] tracking-[-0.055em] max-w-2xl text-balance">
             Give your notifications <span className="text-primary">a face.</span>
           </h1>
 
-          <p className="text-lg sm:text-[19px] text-muted-foreground max-w-xl leading-relaxed">
-            A pair of eyes that reacts to whatever you point at it. Send a deploy, a
-            payment, an alert or a line of text, and Ping answers with an expression,
-            a sound and a burst of colour — in real time.
+          <p className="text-base sm:text-lg text-muted-foreground max-w-xl leading-relaxed">
+            Send Ping a deploy, a payment, an alert or a line of text. This spectacled
+            caiman reacts with an expression, a sound and a burst of color in real time.
           </p>
 
-          <div className="flex flex-col sm:flex-row gap-3">
-            <Button size="lg" onClick={() => navigate('/app')} className="gap-2">
+          <div className="flex flex-wrap justify-center gap-3 lg:justify-start">
+            <Button size="lg" onClick={() => navigate('/app')} className="gap-2 rounded-full px-6">
               Launch app <ArrowRight className="h-4 w-4" />
             </Button>
-            <Button size="lg" variant="outline" onClick={() => navigate('/docs')}>
+            <Button size="lg" variant="outline" onClick={() => navigate('/docs')} className="rounded-full px-6">
               Read the docs
             </Button>
           </div>
@@ -109,44 +120,44 @@ export function HeroSection() {
         </div>
 
         <div className="flex flex-col items-center gap-6 w-full max-w-[500px] mx-auto">
-          <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={faceControls} className="w-full">
+          <motion.div initial={reduceMotion ? false : { opacity: 0, scale: 0.96 }} animate={faceControls} className="w-full">
             <DeviceShell caption="live preview">
               <FaceCanvas eyeScale={2} />
             </DeviceShell>
           </motion.div>
 
           <motion.div
-            initial={{ opacity: 0, y: 8 }}
+            initial={reduceMotion ? false : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, delay: 0.6 }}
             className="flex flex-col items-center gap-3"
           >
-            <span className="font-mono text-[11px] tracking-[0.14em] text-muted-foreground">LED COLOUR</span>
+            <span className="font-mono text-[11px] tracking-[0.14em] text-muted-foreground">LED COLOR</span>
             <TooltipProvider delayDuration={200}>
               <div className="relative flex gap-3" data-swatch-container>
                 {(Object.entries(themePresets) as [ThemePreset, typeof themePresets[ThemePreset]][]).map(([key, preset], index) => (
                   <Tooltip key={key}>
                     <TooltipTrigger asChild>
                       <motion.button
-                        initial={{ opacity: 0, y: 8, scale: 0.6 }}
+                        initial={reduceMotion ? false : { opacity: 0, y: 8, scale: 0.6 }}
                         animate={{ opacity: theme === key ? 1 : 0.7, y: 0, scale: theme === key ? 1.1 : 1 }}
-                        transition={{ duration: 0.3, delay: 0.7 + index * 0.05 }}
-                        whileHover={{ scale: 1.1, opacity: 1 }}
+                        transition={reduceMotion ? { duration: 0 } : { duration: 0.3, delay: 0.7 + index * 0.05 }}
+                        whileHover={reduceMotion ? undefined : { scale: 1.1, opacity: 1 }}
                         onClick={(e) => {
                           vibrate('tap');
-                          spawnParticles(e, `hsl(${preset.glowPrimary})`);
+                          if (!reduceMotion) spawnParticles(e, `hsl(${preset.glowPrimary})`);
                           playSwatchPop(volume, muted, dnd);
                           setTheme(key);
                         }}
-                        aria-label={`${preset.name} LED colour`}
+                        aria-label={`${preset.name} LED color`}
                         aria-pressed={theme === key}
-                        className={`w-7 h-7 rounded-full border-2 border-border/40 ${
-                          theme === key ? 'ring-2 ring-offset-2 ring-offset-background ring-primary' : ''
+                        className={`w-7 h-7 rounded-full border-2 border-border/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring ${
+                          theme === key ? 'ring-2 ring-offset-2 ring-offset-background ring-ring' : ''
                         }`}
                         style={{
                           backgroundColor: `hsl(${preset.glowPrimary})`,
                           color: `hsl(${preset.glowPrimary})`,
-                          animation: theme === key ? 'glow-pulse 2s ease-in-out infinite' : undefined,
+                          animation: theme === key && !reduceMotion ? 'glow-pulse 2s ease-in-out infinite' : undefined,
                         }}
                       />
                     </TooltipTrigger>

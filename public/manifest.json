@@ -1,11 +1,11 @@
 {
   "name": "Ping — Notification Visualizer",
   "short_name": "Ping",
-  "description": "A friendly, eyes-only presence UI for AI agents.",
+  "description": "Live notifications with Ping, the spectacled caiman from the Socialocca rainforest.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0a0e15",
-  "theme_color": "#0a0e15",
+  "background_color": "#0c2531",
+  "theme_color": "#0c2531",
   "icons": [
     {
       "src": "/ping-icon.png",

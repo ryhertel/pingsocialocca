@@ -1,7 +1,7 @@
 import { SocialoccaStatus } from "./SocialoccaStatus";
 import { useNavigate, useLocation } from 'react-router-dom';
 import { ExternalLink, Github } from 'lucide-react';
-import pingLogo from '@/assets/ping-logo-white.png';
+import { PingWordmark } from '@/components/landing/PingWordmark';
 import { connectorTemplates } from '@/lib/connectors/connectorTemplates';
 
 const PRODUCT_LINKS = [
@@ -57,7 +57,7 @@ export function LandingFooter() {
         <div className="grid grid-cols-2 md:grid-cols-6 gap-10 mb-12">
           {/* Brand */}
           <div className="col-span-2 md:col-span-2">
-            <img src={pingLogo} alt="Ping" className="h-6 opacity-80 mb-3" />
+            <div className="mb-3"><PingWordmark /></div>
             <p className="text-sm text-muted-foreground leading-relaxed mb-4">
               Give your notifications a face. Point a webhook at Ping and watch it react —
               open source, no account needed.

@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import pingLogo from '@/assets/ping-logo-white.png';
+import { PingWordmark } from '@/components/landing/PingWordmark';
 
 interface Props { children: ReactNode }
 interface State { hasError: boolean; error: Error | null }
@@ -20,7 +20,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
     return (
       <div className="fixed inset-0 flex flex-col items-center justify-center gap-6 bg-background text-foreground px-6 text-center">
-        <img src={pingLogo} alt="Ping" className="h-10 opacity-70" />
+        <PingWordmark />
         <h1 className="text-2xl font-bold">Something went wrong</h1>
         <p className="text-sm text-muted-foreground max-w-sm leading-relaxed">
           Ping hit an unexpected error. Try reloading. If the problem persists,

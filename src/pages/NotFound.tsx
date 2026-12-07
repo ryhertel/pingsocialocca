@@ -1,7 +1,7 @@
 import { useLocation, Link } from "react-router-dom";
 import { useEffect } from "react";
 import { Ghost } from "lucide-react";
-import pingLogo from "@/assets/ping-logo-white.png";
+import { PingWordmark } from '@/components/landing/PingWordmark';
 
 const NotFound = () => {
   const location = useLocation();
@@ -12,7 +12,7 @@ const NotFound = () => {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-background px-6 text-center">
-      <img src={pingLogo} alt="Ping" className="h-9 opacity-70" />
+      <PingWordmark />
       <Ghost className="h-16 w-16 text-muted-foreground/40" />
       <div className="space-y-2">
         <h1 className="text-5xl font-bold text-foreground">404</h1>

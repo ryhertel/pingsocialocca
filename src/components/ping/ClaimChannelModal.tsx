@@ -3,7 +3,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Copy, Check, Sparkles, ShieldAlert, Loader2 } from 'lucide-react';
+import { Copy, Check, Sparkles, ShieldAlert } from 'lucide-react';
+import { PingLoadingIndicator } from './PingLoadingIndicator';
 import { toast } from 'sonner';
 import { useIngestStore, getWebhookUrl } from '@/stores/useIngestStore';
 import { claimChannel } from '@/lib/ingest/privateReadClient';
@@ -82,8 +83,8 @@ export function ClaimChannelModal({ open, onOpenChange }: ClaimChannelModalProps
               />
             </div>
 
-            <Button onClick={handleClaim} disabled={claiming} className="w-full">
-              {claiming ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Create my channel'}
+            <Button onClick={handleClaim} disabled={claiming} aria-busy={claiming} className="w-full gap-2">
+              {claiming ? <><PingLoadingIndicator /> Creating channel…</> : 'Create my channel'}
             </Button>
           </div>
         ) : (
