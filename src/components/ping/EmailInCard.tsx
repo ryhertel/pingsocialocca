@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Check, Copy, Loader2, Mail, RefreshCw } from 'lucide-react';
+import { Check, Copy, Mail, RefreshCw } from 'lucide-react';
+import { PingLoadingIndicator } from './PingLoadingIndicator';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { useIngestStore } from '@/stores/useIngestStore';
@@ -75,17 +76,18 @@ export function EmailInCard({ compact = false, className }: { compact?: boolean;
             variant="ghost"
             onClick={issueAddress}
             disabled={busy}
+            aria-busy={busy}
             className="h-8 w-8 p-0 shrink-0"
             aria-label="Issue a new address and stop the old one"
             title="Issue a new address and stop the old one"
           >
-            <RefreshCw className={cn('h-3.5 w-3.5', busy && 'animate-spin')} />
+            {busy ? <PingLoadingIndicator /> : <RefreshCw className="h-3.5 w-3.5" />}
           </Button>
         </div>
       ) : (
-        <Button variant="outline" onClick={issueAddress} disabled={busy} className="gap-2 self-start">
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
-          Get an email address
+        <Button variant="outline" onClick={issueAddress} disabled={busy} aria-busy={busy} className="gap-2 self-start">
+          {busy ? <PingLoadingIndicator /> : <Mail className="h-4 w-4" />}
+          {busy ? 'Getting an email address…' : 'Get an email address'}
         </Button>
       )}
 

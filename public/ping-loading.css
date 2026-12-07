@@ -1,0 +1,58 @@
+#splash {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  background: radial-gradient(ellipse at center, #18566a, #0c2531 65%);
+  color: #edfbff;
+  font: 500 0.875rem system-ui, sans-serif;
+}
+
+#splash .ping-ripple {
+  width: 8rem;
+  height: 8rem;
+  color: #78d9ef;
+}
+
+#splash img {
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 1rem;
+}
+
+.ping-ripple {
+  position: relative;
+  display: inline-grid;
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  place-items: center;
+}
+
+.ping-ripple::before,
+.ping-ripple::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  opacity: 0.6;
+  animation: ping-ripple 1.6s ease-out infinite;
+}
+
+.ping-ripple::after {
+  animation-delay: -0.8s;
+}
+
+@keyframes ping-ripple {
+  from { transform: scale(0.55); opacity: 0.85; }
+  to { transform: scale(1.12); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ping-ripple::before,
+  .ping-ripple::after { animation: none; }
+  .ping-ripple::after { transform: scale(0.7); }
+}

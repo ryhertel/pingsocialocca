@@ -110,9 +110,6 @@ function applyThemeToCSS() {
   root.style.setProperty('--glow-primary', toSpaced(preset.glowPrimary));
   root.style.setProperty('--glow-secondary', toSpaced(preset.glowSecondary));
   root.style.setProperty('--ping-accent', toSpaced(preset.accent));
-  root.style.setProperty('--primary', toSpaced(preset.glowPrimary));
-  root.style.setProperty('--ring', toSpaced(preset.glowPrimary));
-  root.style.setProperty('--accent', toSpaced(preset.accent));
 }
 
 // Apply color mode class to <html>

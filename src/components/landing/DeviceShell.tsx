@@ -4,7 +4,7 @@ import { useHaptics } from '@/hooks/useHaptics';
 import { cn } from '@/lib/utils';
 
 /**
- * Ping as a small physical object: a ceramic body with a dark glass screen, a
+ * Ping as a small physical object: an olive body with a dark glass screen, a
  * speaker grille and two real buttons. The face inside stays soft and alive;
  * everything around it is exact. That contrast is the whole design.
  *
@@ -39,7 +39,7 @@ export function DeviceShell({ children, caption, status = 'READY', className }: 
           <span
             className={cn(
               'h-[7px] w-[7px] rounded-full transition-colors',
-              dnd ? 'bg-[hsl(var(--ping-warning))]' : 'bg-primary shadow-[0_0_10px_hsl(var(--primary))]',
+              dnd ? 'bg-[hsl(var(--ping-warning))]' : 'bg-ping-glow shadow-[0_0_10px_hsl(var(--glow-primary))]',
             )}
             aria-hidden="true"
           />
@@ -50,7 +50,7 @@ export function DeviceShell({ children, caption, status = 'READY', className }: 
       <div className="device-screen relative aspect-[16/10] rounded-[26px] sm:rounded-[34px] overflow-hidden">
         {children}
         {caption && (
-          <div className="pointer-events-none absolute left-4 sm:left-[22px] bottom-3 sm:bottom-4 font-mono text-[10px] sm:text-[11px] tracking-[0.06em] text-primary/70">
+          <div className="pointer-events-none absolute left-4 sm:left-[22px] bottom-3 sm:bottom-4 font-mono text-[10px] sm:text-[11px] tracking-[0.06em] text-ping-glow/70">
             {caption}
           </div>
         )}

@@ -1,130 +1,124 @@
-@property --glow-primary {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: hsl(160, 100%, 50%);
-}
-
-@property --glow-secondary {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: hsl(150, 80%, 60%);
-}
-
-@property --ping-accent {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: hsl(155, 90%, 45%);
-}
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    /* Ping — always dark */
-    --ping-bg: 216 28% 4%;
-    --ping-surface: 218 28% 8%;
-    --ping-stroke: 218 30% 15%;
-    --ping-text: 214 33% 97%;
-    --ping-text-secondary: 215 16% 71%;
+    color-scheme: dark;
+    --river-deep: 199 60% 12%;
+    --river-bank: 196 46% 18%;
+    --river-mist: 191 79% 70%;
+    --river-ink: 194 42% 95%;
+    --caiman-olive: 64 58% 69%;
+    --hero-water: 194 68% 36%;
+    --hero-canopy: 70 50% 28%;
+    --device-shell: 67 29% 77%;
+    --device-edge: 66 22% 58%;
+    --device-label: 74 26% 22%;
 
-    /* Theme glow (default: mint — updated dynamically via JS) */
+    /* LED channels are updated by the selected reaction preset. */
     --glow-primary: 160 100% 50%;
     --glow-secondary: 150 80% 60%;
     --ping-accent: 155 90% 45%;
 
-    /* Status */
-    --ping-error: 0 100% 62%;
-    --ping-success: 135 100% 50%;
-    --ping-warning: 37 100% 56%;
+    --ping-error: 4 93% 73%;
+    --ping-success: 145 65% 62%;
+    --ping-warning: 38 100% 68%;
 
-    /* shadcn semantic mappings */
-    --background: 216 28% 4%;
-    --foreground: 214 33% 97%;
+    --background: var(--river-deep);
+    --foreground: var(--river-ink);
+    --card: var(--river-bank);
+    --card-foreground: var(--foreground);
+    --popover: var(--card);
+    --popover-foreground: var(--foreground);
+    --primary: var(--river-mist);
+    --primary-foreground: 199 70% 10%;
+    --secondary: 195 37% 23%;
+    --secondary-foreground: var(--foreground);
+    --muted: var(--secondary);
+    --muted-foreground: 193 23% 74%;
+    --accent: 68 28% 27%;
+    --accent-foreground: var(--river-ink);
+    --destructive: 4 65% 39%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 193 32% 32%;
+    --input: 193 28% 49%;
+    --ring: var(--caiman-olive);
+    --radius: 0.875rem;
 
-    --card: 218 28% 8%;
-    --card-foreground: 214 33% 97%;
+    --ping-bg: var(--background);
+    --ping-surface: var(--card);
+    --ping-stroke: var(--border);
+    --ping-text: var(--foreground);
+    --ping-text-secondary: var(--muted-foreground);
 
-    --popover: 218 28% 8%;
-    --popover-foreground: 214 33% 97%;
-
-    --primary: 160 100% 50%;
-    --primary-foreground: 216 28% 4%;
-
-    --secondary: 218 28% 12%;
-    --secondary-foreground: 214 33% 97%;
-
-    --muted: 218 28% 12%;
-    --muted-foreground: 215 16% 71%;
-
-    --accent: 155 90% 45%;
-    --accent-foreground: 214 33% 97%;
-
-    --destructive: 0 100% 62%;
-    --destructive-foreground: 214 33% 97%;
-
-    --border: 218 30% 15%;
-    --input: 218 30% 15%;
-    --ring: 160 100% 50%;
-
-    --radius: 0.75rem;
-
-    --sidebar-background: 218 28% 6%;
-    --sidebar-foreground: 214 33% 97%;
-    --sidebar-primary: 160 100% 50%;
-    --sidebar-primary-foreground: 216 28% 4%;
-    --sidebar-accent: 218 28% 12%;
-    --sidebar-accent-foreground: 214 33% 97%;
-    --sidebar-border: 218 30% 15%;
-    --sidebar-ring: 160 100% 50%;
+    --sidebar-background: var(--background);
+    --sidebar-foreground: var(--foreground);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-accent: var(--accent);
+    --sidebar-accent-foreground: var(--accent-foreground);
+    --sidebar-border: var(--border);
+    --sidebar-ring: var(--ring);
   }
 
-  :root {
-    transition: --glow-primary 0.4s ease, --glow-secondary 0.4s ease, --ping-accent 0.4s ease;
+  .light {
+    color-scheme: light;
+    --river-deep: 187 48% 95%;
+    --river-bank: 186 55% 99%;
+    --river-mist: 197 87% 31%;
+    --river-ink: 199 53% 15%;
+    --caiman-olive: 69 51% 28%;
+    --hero-water: 186 60% 77%;
+    --hero-canopy: 68 38% 78%;
+    --device-shell: 69 26% 30%;
+    --device-edge: 73 29% 20%;
+    --device-label: 66 44% 90%;
+
+    --primary-foreground: 0 0% 100%;
+    --secondary: 189 36% 90%;
+    --muted-foreground: 197 28% 34%;
+    --accent: 67 48% 86%;
+    --border: 191 27% 73%;
+    --input: 192 20% 50%;
+
+    --ping-error: 4 67% 43%;
+    --ping-success: 145 56% 30%;
+    --ping-warning: 31 93% 29%;
   }
 }
 
-/* Light mode overrides */
-.light {
-  --ping-bg: 210 20% 96%;
-  --ping-surface: 210 20% 92%;
-  --ping-stroke: 210 15% 82%;
-  --ping-text: 216 28% 10%;
-  --ping-text-secondary: 215 12% 40%;
+.light .ping-wordmark {
+  filter: brightness(0) saturate(100%) invert(15%) sepia(22%) saturate(1555%) hue-rotate(151deg);
+}
 
-  --background: 210 20% 96%;
-  --foreground: 216 28% 10%;
+.ping-hero {
+  background:
+    radial-gradient(ellipse at 78% 42%, hsl(var(--hero-water) / 0.65), transparent 59%),
+    radial-gradient(ellipse at 4% 86%, hsl(var(--hero-canopy) / 0.45), transparent 53%);
+}
 
-  --card: 0 0% 100%;
-  --card-foreground: 216 28% 10%;
+.ping-hero-ripples {
+  position: absolute;
+  inset: 5% -15% 0;
+  pointer-events: none;
+  background: repeating-radial-gradient(ellipse at 70% 66%, transparent 0 37px, hsl(var(--primary) / 0.10) 38px 39px, transparent 40px 62px);
+  mask-image: radial-gradient(ellipse at 73% 64%, black, transparent 56%);
+}
 
-  --popover: 0 0% 100%;
-  --popover-foreground: 216 28% 10%;
+.ping-mascot {
+  filter: drop-shadow(0 8px 12px hsl(var(--river-ink) / 0.15));
+}
 
-  /* Dark ink on the bright accent: white on mint is unreadable. */
-  --primary-foreground: 216 28% 8%;
+@media (prefers-reduced-motion: no-preference) {
+  .ping-route {
+    animation: ping-arrive 240ms cubic-bezier(0.2, 0.75, 0.3, 1);
+  }
 
-  --secondary: 210 18% 90%;
-  --secondary-foreground: 216 28% 10%;
-
-  --muted: 210 18% 90%;
-  --muted-foreground: 215 12% 40%;
-
-  --accent-foreground: 216 28% 10%;
-
-  --destructive: 0 84% 50%;
-  --destructive-foreground: 0 0% 100%;
-
-  --border: 210 15% 82%;
-  --input: 210 15% 82%;
-
-  --sidebar-background: 210 20% 94%;
-  --sidebar-foreground: 216 28% 10%;
-  --sidebar-primary-foreground: 216 28% 8%;
-  --sidebar-accent: 210 18% 90%;
-  --sidebar-accent-foreground: 216 28% 10%;
-  --sidebar-border: 210 15% 82%;
+  @keyframes ping-arrive {
+    from { opacity: 0.35; }
+    to { opacity: 1; }
+  }
 }
 
 @layer base {
@@ -260,14 +254,6 @@
 
 /* Device ------------------------------------------------------------------ */
 
-/* Ping's body: a ceramic shell, the same in light and dark mode, because it is
-   an object sitting on the page rather than part of the page's chrome. */
-:root {
-  --device-shell: 43 10% 90%;
-  --device-edge: 40 10% 79%;
-  --device-label: 214 5% 37%;
-}
-
 .device-shell {
   background: hsl(var(--device-shell));
   box-shadow:
@@ -276,14 +262,6 @@
     0 40px 80px -24px rgb(0 0 0 / 0.6),
     0 0 0 1px rgb(0 0 0 / 0.35);
 }
-.light .device-shell {
-  box-shadow:
-    inset 0 2px 0 rgb(255 255 255 / 0.7),
-    inset 0 -6px 0 hsl(var(--device-edge)),
-    0 30px 60px -24px rgb(15 23 42 / 0.3),
-    0 0 0 1px rgb(15 23 42 / 0.08);
-}
-
 /* The screen is dark glass in both modes: the eyes need a night sky to glow in. */
 .device-screen {
   background: #07090b;
@@ -322,26 +300,13 @@
   .device-key, .device-key:active { transition: none; transform: none; }
 }
 
-/* Light mode: the device switches to its graphite finish, because ceramic on a
-   pale page disappears. */
-.light {
-  --device-shell: 218 11% 19%;
-  --device-edge: 217 13% 13%;
-  --device-label: 215 11% 70%;
-}
 .light .device-shell {
   box-shadow:
-    inset 0 2px 0 rgb(255 255 255 / 0.08),
+    inset 0 2px 0 rgb(255 255 255 / 0.15),
     inset 0 -6px 0 hsl(var(--device-edge)),
     0 30px 60px -24px rgb(15 23 42 / 0.45),
     0 0 0 1px rgb(15 23 42 / 0.2);
 }
-.light .device-key { box-shadow: inset 0 -4px 0 hsl(var(--device-edge)), 0 0 0 1px rgb(0 0 0 / 0.3), 0 4px 10px rgb(15 23 42 / 0.2); }
-
-/* The accent is set inline by the colour theme, so it cannot be redefined per
-   mode. Text in it is darkened instead: a neon accent on a pale page fails
-   contrast for every preset. */
-.light .text-primary { color: color-mix(in srgb, hsl(var(--primary)) 58%, #000); }
 
 /* The app's face sits in the same device as the home page on a large screen.
    Below that the face keeps the whole screen: on a phone it is the device. */
