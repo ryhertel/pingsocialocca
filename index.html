@@ -88,14 +88,18 @@
 </head>
 
   <body>
-    <div id="root">
-      <div id="splash" role="status">
-        <span class="ping-ripple" aria-hidden="true">
-          <img src="/ping-icon.png" alt="" width="72" height="72" />
-        </span>
-        <span>Loading Ping</span>
+    <div id="root" inert></div>
+    <div id="splash" role="status">
+      <div class="ping-splash-scene" aria-hidden="true">
+        <span class="ping-splash-water"></span>
+        <img src="/ping-icon.png" alt="" width="96" height="96" fetchpriority="high" />
       </div>
+      <span class="ping-splash-label">Loading Ping</span>
     </div>
+    <noscript>
+      <style>.ping-splash-label { display: none; }</style>
+      <p class="ping-splash-noscript">Enable JavaScript to open Ping.</p>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -1,15 +1,21 @@
 import { createRoot } from "react-dom/client";
 import { ErrorBoundary } from "./components/ErrorBoundary.tsx";
+import { StartupSplash } from "./components/StartupSplash.tsx";
 import App from "./App.tsx";
 import { resumeAudio } from "./lib/audio.ts";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 import "./index.css";
 
-createRoot(document.getElementById("root")!).render(
-  <ErrorBoundary>
-    <App />
-  </ErrorBoundary>
+const root = document.getElementById("root")!;
+
+createRoot(root).render(
+  <>
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
+    <StartupSplash root={root} />
+  </>
 );
 
 // Browsers hold the AudioContext suspended until the page sees a gesture, so the
