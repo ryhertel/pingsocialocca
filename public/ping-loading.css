@@ -1,25 +1,74 @@
 #splash {
+  /* Fall back to Ping's dark palette before the application CSS is ready. */
+  --splash-deep: hsl(var(--river-deep, 199 60% 12%));
+  --splash-water: hsl(var(--hero-water, 194 68% 36%));
+  --splash-mist: hsl(var(--river-mist, 191 79% 70%));
+  --splash-olive: hsl(var(--caiman-olive, 64 58% 69%));
   position: fixed;
   inset: 0;
+  z-index: 1000;
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: 1rem;
-  background: radial-gradient(ellipse at center, #18566a, #0c2531 65%);
+  gap: 0.75rem;
+  background:
+    radial-gradient(ellipse at 50% 54%, var(--splash-water), transparent 62%),
+    var(--splash-deep);
+  color: hsl(var(--river-ink, 194 42% 95%));
+  font: 500 0.875rem/1.5 system-ui, sans-serif;
+}
+
+.ping-splash-scene {
+  position: relative;
+  display: grid;
+  width: 15rem;
+  height: 10rem;
+  place-items: center;
+}
+
+.ping-splash-scene img {
+  position: relative;
+  width: 6rem;
+  height: 6rem;
+  border-radius: 1.125rem;
+  box-shadow: 0 1rem 2.5rem hsl(199 70% 10% / 0.4);
+}
+
+.ping-splash-water {
+  position: absolute;
+  inset: auto 0 0;
+  height: 4.25rem;
+}
+
+.ping-splash-water::before,
+.ping-splash-water::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--splash-mist);
+  border-radius: 50%;
+  opacity: 0.4;
+}
+
+.ping-splash-water::after {
+  border-color: var(--splash-olive);
+  transform: scale(0.66);
+}
+
+.ping-splash-noscript {
+  position: fixed;
+  inset: 0;
+  z-index: 1001;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  background: #0c2531;
   color: #edfbff;
   font: 500 0.875rem system-ui, sans-serif;
 }
 
-#splash .ping-ripple {
-  width: 8rem;
-  height: 8rem;
-  color: #78d9ef;
-}
-
-#splash img {
-  width: 4.5rem;
-  height: 4.5rem;
-  border-radius: 1rem;
+#splash.ping-splash-exit {
+  pointer-events: none;
 }
 
 .ping-ripple {
@@ -39,20 +88,56 @@
   border: 1px solid currentColor;
   border-radius: 50%;
   opacity: 0.6;
-  animation: ping-ripple 1.6s ease-out infinite;
 }
 
 .ping-ripple::after {
-  animation-delay: -0.8s;
+  transform: scale(0.7);
 }
 
-@keyframes ping-ripple {
-  from { transform: scale(0.55); opacity: 0.85; }
-  to { transform: scale(1.12); opacity: 0; }
-}
+@media (prefers-reduced-motion: no-preference) {
+  .ping-splash-scene img {
+    animation: ping-surface 2.4s ease-in-out infinite;
+  }
 
-@media (prefers-reduced-motion: reduce) {
+  .ping-splash-water::before,
+  .ping-splash-water::after {
+    animation: ping-wake 2.4s cubic-bezier(0.2, 0.75, 0.3, 1) infinite;
+  }
+
+  .ping-splash-water::after { animation-delay: -1.2s; }
+
+  #splash.ping-splash-exit {
+    animation: ping-splash-out 300ms cubic-bezier(0.2, 0.75, 0.3, 1) both;
+  }
+
+  #splash.ping-splash-exit .ping-splash-scene {
+    animation: ping-splash-lift 300ms cubic-bezier(0.2, 0.75, 0.3, 1) both;
+  }
+
   .ping-ripple::before,
-  .ping-ripple::after { animation: none; }
-  .ping-ripple::after { transform: scale(0.7); }
+  .ping-ripple::after { animation: ping-ripple 1.6s ease-out infinite; }
+  .ping-ripple::after { animation-delay: -0.8s; }
+
+  @keyframes ping-surface {
+    from, to { transform: translateY(0); }
+    50% { transform: translateY(-7px); }
+  }
+
+  @keyframes ping-wake {
+    from { transform: scale(0.45); opacity: 0.65; }
+    to { transform: scale(1); opacity: 0; }
+  }
+
+  @keyframes ping-splash-out {
+    to { opacity: 0; }
+  }
+
+  @keyframes ping-splash-lift {
+    to { transform: translateY(-10px) scale(1.04); }
+  }
+
+  @keyframes ping-ripple {
+    from { transform: scale(0.55); opacity: 0.85; }
+    to { transform: scale(1.12); opacity: 0; }
+  }
 }
