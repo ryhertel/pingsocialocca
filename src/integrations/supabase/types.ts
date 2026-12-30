@@ -26,6 +26,7 @@ export type Database = {
           screen_w: number | null
           user_agent: string | null
         }
+        ComputedFields: never
         Insert: {
           country?: string | null
           created_at?: string
@@ -63,6 +64,7 @@ export type Database = {
           write_rotated_at: string | null
           write_token_hash: string | null
         }
+        ComputedFields: never
         Insert: {
           channel_key: string
           claim_ip_prefix?: string | null
@@ -103,6 +105,7 @@ export type Database = {
           timestamp: number
           title: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           channel_key: string
@@ -137,6 +140,7 @@ export type Database = {
           hits: number
           window_start: string
         }
+        ComputedFields: never
         Insert: {
           bucket: string
           hits?: number
@@ -158,7 +162,7 @@ export type Database = {
         Args: { p_bucket: string; p_limit: number; p_window_seconds: number }
         Returns: boolean
       }
-      prune_ping_data: { Args: never; Returns: undefined }
+      prune_ping_data: { Args: Record<PropertyKey, never>; Returns: undefined }
     }
     Enums: {
       [_ in never]: never
