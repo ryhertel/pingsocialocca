@@ -110,15 +110,15 @@ export function LandingNav() {
   return (
     <nav className="fixed top-0 inset-x-0 z-50 backdrop-blur-xl bg-background/70 border-b border-border/40">
       <ConnectTicker />
-      <div className="max-w-6xl mx-auto flex items-center justify-between px-6 py-4">
-        <button onClick={() => isLanding ? window.scrollTo({ top: 0, behavior: 'smooth' }) : navigate('/')}>
+      <div className="max-w-6xl mx-auto flex items-center justify-between gap-8 px-6 py-4">
+        <button className="shrink-0" onClick={() => isLanding ? window.scrollTo({ top: 0, behavior: 'smooth' }) : navigate('/')}>
           <PingWordmark />
         </button>
-        <div ref={containerRef} className="relative flex items-center gap-2 sm:gap-4">
+        <div ref={containerRef} className="relative flex items-center gap-4 md:gap-6">
           {/* Sliding underline */}
           <span
             className={cn(
-              'absolute bottom-0 h-0.5 rounded-full bg-primary transition-all duration-300 ease-out',
+              'absolute bottom-0 hidden h-0.5 rounded-full md:block bg-primary transition-all duration-300 ease-out',
               underline ? 'opacity-100' : 'opacity-0',
             )}
             style={underline ? {
@@ -134,7 +134,7 @@ export function LandingNav() {
               ref={(el) => setButtonRef(s.id, el)}
               onClick={() => handleNav(s.id, s.fallback)}
               className={cn(
-                'text-sm pb-1 transition-colors hidden sm:inline',
+                'text-sm pb-1 whitespace-nowrap transition-colors hidden md:inline',
                 isLanding && activeSection === s.id
                   ? 'text-foreground'
                   : 'text-muted-foreground hover:text-foreground',
@@ -145,22 +145,23 @@ export function LandingNav() {
           ))}
           <button
             onClick={() => navigate('/docs')}
-            className="text-sm pb-1 text-muted-foreground hover:text-foreground transition-colors hidden sm:inline"
+            className="text-sm pb-1 text-muted-foreground hover:text-foreground whitespace-nowrap transition-colors hidden md:inline"
           >
             Docs
           </button>
           <button
             onClick={() => setColorMode(isDark ? 'light' : 'dark')}
-            className="hidden sm:inline-flex p-1.5 text-muted-foreground hover:text-foreground transition-colors"
+            className="hidden md:inline-flex p-1.5 text-muted-foreground hover:text-foreground transition-colors"
             aria-label="Toggle theme"
           >
             {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
+          {/* The least important item, so it waits for a wide screen. The footer links to GitHub too. */}
           <a
             href="https://github.com/ryhertel/pingsocialocca"
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden sm:inline-flex items-center"
+            className="hidden lg:inline-flex shrink-0 items-center"
           >
             <img 
               src="https://img.shields.io/github/stars/ryhertel/pingsocialocca?style=social" 
@@ -175,7 +176,7 @@ export function LandingNav() {
           {/* Mobile hamburger */}
           <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
             <SheetTrigger asChild>
-              <button className="sm:hidden p-1.5 text-muted-foreground hover:text-foreground transition-colors">
+              <button aria-label="Open menu" className="md:hidden p-1.5 text-muted-foreground hover:text-foreground transition-colors">
                 <Menu className="h-5 w-5" />
               </button>
             </SheetTrigger>
