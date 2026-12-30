@@ -1,0 +1,62 @@
+/* The brand line: a 2px gradient across the very top of every page, always
+   moving, with a soft glow under it that pulses.
+
+   A CSS module, so its class and animation names are private: styles added
+   anywhere else can't break it. Keep all of the line's styles in this file. */
+.line {
+  /* Ping's glowing green and river blue.
+     There and back, so the last color meets the first with no hard edge */
+  --run: linear-gradient(in oklab 90deg, hsl(155 90% 45%), hsl(145 65% 62%), hsl(191 79% 60%), hsl(145 65% 62%), hsl(155 90% 45%));
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 10px;
+  /* The same layer as the header but later in the page, so it sits over it;
+     menus, dialogs and toasts are later still, so they cover it */
+  z-index: 50;
+  overflow: hidden;
+  pointer-events: none;
+}
+.bar,
+.glow {
+  position: absolute;
+  inset: 0 0 auto 0;
+}
+.bar { height: 2px; }
+.glow {
+  height: 5px;
+  filter: blur(4px);
+  opacity: 0.35;
+  animation: breathe 3.2s ease-in-out infinite alternate;
+}
+/* Four half-width pieces follow each other, and each goes back to the start
+   only while it's off the screen. One strip twice the screen's width doesn't
+   work: Safari doesn't keep all of it, so part of the line blinks out. */
+.piece {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 50%;
+  animation: flow 28s linear infinite;
+}
+/* A pixel wider than its piece, so no gap shows between two. Two pieces make
+   one run: odd ones show its second half, even ones its first, so neighbors
+   always meet on the same color. */
+.piece::before {
+  content: "";
+  position: absolute;
+  inset: 0 -1px 0 0;
+  background: var(--run) 0 0 / 200% 100% repeat-x;
+}
+.piece:nth-child(odd)::before { background-position-x: 100%; }
+.piece:nth-child(1) { transform: translateX(300%); }
+.piece:nth-child(2) { transform: translateX(200%); animation-delay: -7s; }
+.piece:nth-child(3) { transform: translateX(100%); animation-delay: -14s; }
+.piece:nth-child(4) { transform: translateX(0); animation-delay: -21s; }
+@keyframes flow { from { transform: translateX(300%); } to { transform: translateX(-100%); } }
+@keyframes breathe { from { opacity: 0.2; } to { opacity: 0.75; } }
+@media (prefers-reduced-motion: reduce) {
+  .piece,
+  .glow { animation: none; }
+}
+@media print {
+  .line { display: none; }
+}
