@@ -10,6 +10,7 @@ import Connectors from "./pages/Connectors";
 import Docs from "./pages/Docs";
 import NotFound from "./pages/NotFound";
 import { ScrollManager } from "./components/ScrollManager";
+import { BrandLine } from "@/components/BrandLine";
 
 const queryClient = new QueryClient();
 
@@ -44,6 +45,7 @@ const App = () => (
       <BrowserRouter>
         <ScrollManager />
         <PingRoutes />
+        <BrandLine />
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
