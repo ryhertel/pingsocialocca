@@ -277,6 +277,19 @@ export const useIngestStore = create<IngestState>()((set, get) => ({
   setSecureStreamConnected: (value) => set({ secureStreamConnected: value }),
 }));
 
+// Renewing the read token revokes the previous one, so the other open tabs have to
+// pick up the new one instead of each renewing it again and cutting the others off.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key !== CREDENTIALS_STORAGE) return;
+    const { channelKey, readToken } = useIngestStore.getState();
+    const saved = credentialStore.load(channelKey);
+    if (saved?.readToken && saved.readToken !== readToken) {
+      useIngestStore.setState({ readToken: saved.readToken });
+    }
+  });
+}
+
 /**
  * Get the ingest URL derived from Supabase project URL.
  */

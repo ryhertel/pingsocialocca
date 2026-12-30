@@ -3,7 +3,7 @@ import { usePingStore } from '@/stores/usePingStore';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import { themePresets } from '@/lib/themes';
 import { cn } from '@/lib/utils';
-import { Lock, ArrowDown, FileText, Image, File } from 'lucide-react';
+import { ArrowDown, FileText, Image, File } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { handleDemoButtonClick } from '@/lib/demoScriptEngine';
 import { playSend } from '@/lib/audio';
@@ -64,7 +64,6 @@ export function DockedChat({ className }: DockedChatProps) {
   const addMessage = usePingStore((s) => s.addMessage);
   const setPersistentState = usePingStore((s) => s.setPersistentState);
   const isLocked = useSettingsStore((s) => s.isLocked);
-  const unlock = useSettingsStore((s) => s.unlock);
   const theme = useSettingsStore((s) => s.theme);
   const connectionMode = useSettingsStore((s) => s.connectionMode);
 
@@ -126,17 +125,7 @@ export function DockedChat({ className }: DockedChatProps) {
     -1,
   );
 
-  if (isLocked) {
-    return (
-      <div className={cn('flex flex-col items-center justify-center h-full gap-3', className)}>
-        <Lock className="h-5 w-5 text-muted-foreground" />
-        <p className="text-xs font-medium text-muted-foreground">Session Locked</p>
-        <Button size="sm" variant="outline" onClick={unlock} className="text-xs">
-          Unlock
-        </Button>
-      </div>
-    );
-  }
+  if (isLocked) return null;
 
   return (
     <div className={cn('flex flex-col h-full relative', className)}>

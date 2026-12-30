@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Copy, Lock, Send } from 'lucide-react';
+import { Check, Copy, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { useIngestStore, getIngestUrlWithKey, getIngestAuthHeaders, getWebhookUrl } from '@/stores/useIngestStore';
@@ -90,7 +90,6 @@ export function ReadoutPanel({ onClaim, className }: { onClaim: () => void; clas
   const secureStreamConnected = useIngestStore((s) => s.secureStreamConnected);
   const pushEvent = useIngestStore((s) => s.pushEvent);
   const isLocked = useSettingsStore((s) => s.isLocked);
-  const unlock = useSettingsStore((s) => s.unlock);
 
   const [source, setSource] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -151,15 +150,7 @@ export function ReadoutPanel({ onClaim, className }: { onClaim: () => void; clas
     }
   };
 
-  if (isLocked) {
-    return (
-      <div className={cn('flex flex-col items-center justify-center gap-3 rounded-3xl border border-border/60 bg-card', className)}>
-        <Lock className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
-        <p className="text-xs font-medium text-muted-foreground">Readout locked</p>
-        <Button size="sm" variant="outline" onClick={unlock}>Unlock</Button>
-      </div>
-    );
-  }
+  if (isLocked) return null;
 
   return (
     <section aria-label="Readout" className={cn('flex flex-col min-h-0 overflow-hidden rounded-3xl border border-border/60 bg-card', className)}>

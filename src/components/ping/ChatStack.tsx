@@ -3,7 +3,7 @@ import { usePingStore } from '@/stores/usePingStore';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import { themePresets } from '@/lib/themes';
 import { cn } from '@/lib/utils';
-import { Lock, ArrowDown, FileText, Image, File } from 'lucide-react';
+import { ArrowDown, FileText, Image, File } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { handleDemoButtonClick } from '@/lib/demoScriptEngine';
 import { playSend } from '@/lib/audio';
@@ -64,7 +64,6 @@ export function ChatStack({ hidden }: ChatStackProps) {
   const addMessage = usePingStore((s) => s.addMessage);
   const setPersistentState = usePingStore((s) => s.setPersistentState);
   const isLocked = useSettingsStore((s) => s.isLocked);
-  const unlock = useSettingsStore((s) => s.unlock);
   const theme = useSettingsStore((s) => s.theme);
   const connectionMode = useSettingsStore((s) => s.connectionMode);
   const displayed = messages.slice(-20);
@@ -128,26 +127,7 @@ export function ChatStack({ hidden }: ChatStackProps) {
 
   if (hidden) return null;
 
-  if (displayed.length === 0 && !isLocked) return null;
-
-  if (isLocked) {
-    return (
-      <div className="absolute bottom-2 right-4 left-4 sm:left-auto w-auto sm:w-80 z-10">
-        <div className="flex flex-col items-center gap-3 rounded-xl bg-muted/30 backdrop-blur-md px-6 py-8 text-center">
-          <Lock className="h-5 w-5 text-muted-foreground" />
-          <p className="text-xs font-medium text-muted-foreground">Session Locked</p>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={unlock}
-            className="text-xs"
-          >
-            Unlock
-          </Button>
-        </div>
-      </div>
-    );
-  }
+  if (displayed.length === 0 || isLocked) return null;
 
   const lastAssistantIndex = displayed.reduce(
     (acc, msg, i) => (msg.role === 'assistant' ? i : acc),

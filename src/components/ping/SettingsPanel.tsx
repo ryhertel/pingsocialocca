@@ -5,6 +5,7 @@ import { Switch } from '@/components/ui/switch';
 import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
 import { OnboardingTour } from '@/components/ping/OnboardingTour';
+import { PrivacyLockSetting } from '@/components/ping/PrivacyLockSetting';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useSettingsStore, ENERGY_PRESETS } from '@/stores/useSettingsStore';
 import { useIngestStore } from '@/stores/useIngestStore';
@@ -47,7 +48,6 @@ export function SettingsPanel({ open, onOpenChange }: SettingsPanelProps) {
         idleChirps: settingsState.idleChirps,
         dnd: settingsState.dnd,
         chatLayout: settingsState.chatLayout,
-        privacyLock: settingsState.privacyLock,
         autoLockMinutes: settingsState.autoLockMinutes,
       },
       channel: {
@@ -96,7 +96,6 @@ export function SettingsPanel({ open, onOpenChange }: SettingsPanelProps) {
         if (s.idleChirps != null) settings.setIdleChirps(s.idleChirps);
         if (s.dnd != null) settings.setDnd(s.dnd);
         if (s.chatLayout) settings.setChatLayout(s.chatLayout);
-        if (s.privacyLock != null) settings.setPrivacyLock(s.privacyLock);
         if (s.autoLockMinutes) settings.setAutoLockMinutes(s.autoLockMinutes);
       }
       if (config.channel?.channelKey) {
@@ -134,7 +133,7 @@ export function SettingsPanel({ open, onOpenChange }: SettingsPanelProps) {
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="bg-card border-border w-80">
+      <SheetContent className="bg-card border-border w-80 overflow-y-auto">
         <SheetHeader>
           <SheetTitle className="font-semibold">Settings</SheetTitle>
         </SheetHeader>
@@ -289,13 +288,7 @@ export function SettingsPanel({ open, onOpenChange }: SettingsPanelProps) {
           {/* Privacy */}
           <div className="space-y-3">
             <Label className="text-xs text-muted-foreground">Privacy</Label>
-            <div className="flex items-center justify-between">
-              <div>
-                <span className="text-sm">Privacy Lock</span>
-                <p className="text-[10px] text-muted-foreground">Lock after inactivity</p>
-              </div>
-              <Switch checked={settings.privacyLock} onCheckedChange={settings.setPrivacyLock} />
-            </div>
+            <PrivacyLockSetting />
             {settings.privacyLock && (
               <div className="space-y-1.5">
                 <span className="text-sm">Auto-lock after</span>

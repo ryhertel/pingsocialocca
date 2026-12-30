@@ -9,6 +9,7 @@ import Index from "./pages/Index";
 import Connectors from "./pages/Connectors";
 import Docs from "./pages/Docs";
 import NotFound from "./pages/NotFound";
+import { PrivacyLockGate } from "./components/ping/PrivacyLockCard";
 import { ScrollManager } from "./components/ScrollManager";
 import { BrandLine } from "@/components/BrandLine";
 
@@ -29,7 +30,7 @@ function PingRoutes() {
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/app" element={<Index />} />
-        <Route path="/connectors" element={<Connectors />} />
+        <Route path="/connectors" element={<PrivacyLockGate><Connectors /></PrivacyLockGate>} />
         <Route path="/docs" element={<Docs />} />
         <Route path="*" element={<NotFound />} />
       </Routes>

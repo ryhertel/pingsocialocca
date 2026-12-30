@@ -9,6 +9,7 @@ interface ShortcutHandlers {
 export function useKeyboardShortcuts({ onSettings, onShortcutsHelp }: ShortcutHandlers) {
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
+      if (useSettingsStore.getState().isLocked) return;
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement)?.isContentEditable) return;
 

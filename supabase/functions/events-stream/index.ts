@@ -9,10 +9,14 @@
  * Fix 1: Constant-time compare (no branching, 32-byte SHA-256 enforced at parse time)
  * Fix 2: Poll uses received_at > lastSeen, ordered by received_at ASC
  * Fix 3: Token in header, not query param — keeps it out of server logs & browser history
+ * Fix 4: The token is checked again before any event is delivered, so rotating it
+ *        cuts off streams that are already open (see stream.ts)
  *
  * Sends: event: ping\ndata: <json>\n\n
  * Keepalive: : keepalive\n\n every 15s
  */
+
+import { checkReadToken, pollEvents } from './stream.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -21,23 +25,6 @@ const corsHeaders = {
 
 const CHANNEL_KEY_REGEX = /^[0-9a-f]{32}$/;
 const TOKEN_REGEX = /^[0-9a-f]{64}$/;
-
-function hexToBytes(hex: string): Uint8Array | null {
-  if (hex.length % 2 !== 0) return null;
-  const bytes = new Uint8Array(hex.length / 2);
-  for (let i = 0; i < hex.length; i += 2) {
-    const b = parseInt(hex.substring(i, i + 2), 16);
-    if (isNaN(b)) return null;
-    bytes[i / 2] = b;
-  }
-  return bytes;
-}
-
-function constantTimeEqual(a: Uint8Array, b: Uint8Array): boolean {
-  let diff = 0;
-  for (let i = 0; i < 32; i++) diff |= a[i] ^ b[i];
-  return diff === 0;
-}
 
 async function sha256Hex(input: string): Promise<string> {
   const data = new TextEncoder().encode(input);
@@ -86,51 +73,9 @@ Deno.serve(async (req) => {
   }
 
   // Hash + validate token
-  const providedHash = await sha256Hex(readToken);
-  const providedHashBytes = hexToBytes(providedHash);
-  if (!providedHashBytes || providedHashBytes.length !== 32) {
-    return new Response(JSON.stringify({ ok: false, error: 'Unauthorized' }), {
-      status: 401,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
-  }
-
-  // Fetch stored hash
-  const channelRes = await fetch(
-    `${supabaseUrl}/rest/v1/ping_channels?channel_key=eq.${channelKey}&select=read_token_hash`,
-    {
-      headers: {
-        'apikey': serviceKey,
-        'Authorization': `Bearer ${serviceKey}`,
-      },
-    },
-  );
-
-  if (!channelRes.ok) {
-    return new Response(JSON.stringify({ ok: false, error: 'Unauthorized' }), {
-      status: 401,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
-  }
-
-  const channels = await channelRes.json();
-  if (!Array.isArray(channels) || channels.length === 0) {
-    return new Response(JSON.stringify({ ok: false, error: 'Unauthorized' }), {
-      status: 401,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
-  }
-
-  const storedHash = channels[0].read_token_hash as string;
-  const storedHashBytes = hexToBytes(storedHash);
-  if (!storedHashBytes || storedHashBytes.length !== 32) {
-    return new Response(JSON.stringify({ ok: false, error: 'Unauthorized' }), {
-      status: 401,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
-  }
-
-  if (!constantTimeEqual(providedHashBytes, storedHashBytes)) {
+  const config = { url: supabaseUrl, key: serviceKey };
+  const tokenHash = await sha256Hex(readToken);
+  if (await checkReadToken(config, channelKey, tokenHash) !== 'current') {
     return new Response(JSON.stringify({ ok: false, error: 'Unauthorized' }), {
       status: 401,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -156,39 +101,41 @@ Deno.serve(async (req) => {
       // Initial keepalive
       send(': connected\n\n');
 
+      const stop = () => {
+        closed = true;
+        clearInterval(pollInterval);
+        clearInterval(keepaliveInterval);
+        try { controller.close(); } catch { /* already closed */ }
+      };
+
+      let polling = false;
       const poll = async () => {
-        if (closed) return;
-
+        if (closed || polling) return;
+        polling = true;
         try {
-          const queryUrl = `${supabaseUrl}/rest/v1/ping_events?channel_key=eq.${channelKey}&received_at=gt.${lastSeen}&order=received_at.asc&limit=50`;
-          const res = await fetch(queryUrl, {
-            headers: {
-              'apikey': serviceKey!,
-              'Authorization': `Bearer ${serviceKey}`,
-            },
-          });
-
-          if (res.ok) {
-            const rows = await res.json() as Record<string, unknown>[];
-            for (const row of rows) {
-              const event = {
-                id: row.id,
-                source: row.source,
-                eventType: row.event_type,
-                title: row.title,
-                body: row.body ?? undefined,
-                tags: row.tags ?? undefined,
-                severity: row.severity,
-                timestamp: Number(row.timestamp),
-                receivedAt: Number(row.received_at),
-              };
-              send(`event: ping\ndata: ${JSON.stringify(event)}\n\n`);
-              const ra = Number(row.received_at);
-              if (ra > lastSeen) lastSeen = ra;
-            }
+          const { revoked, rows } = await pollEvents(config, channelKey, tokenHash, lastSeen);
+          if (revoked) {
+            stop();
+            return;
           }
-        } catch {
-          // Silently continue polling
+          for (const row of rows) {
+            const event = {
+              id: row.id,
+              source: row.source,
+              eventType: row.event_type,
+              title: row.title,
+              body: row.body ?? undefined,
+              tags: row.tags ?? undefined,
+              severity: row.severity,
+              timestamp: Number(row.timestamp),
+              receivedAt: Number(row.received_at),
+            };
+            send(`event: ping\ndata: ${JSON.stringify(event)}\n\n`);
+            const ra = Number(row.received_at);
+            if (ra > lastSeen) lastSeen = ra;
+          }
+        } finally {
+          polling = false;
         }
       };
 
@@ -213,12 +160,7 @@ Deno.serve(async (req) => {
       }, 15000);
 
       // Listen for abort (client disconnect)
-      req.signal.addEventListener('abort', () => {
-        closed = true;
-        clearInterval(pollInterval);
-        clearInterval(keepaliveInterval);
-        try { controller.close(); } catch { /* already closed */ }
-      });
+      req.signal.addEventListener('abort', stop);
     },
   });
 

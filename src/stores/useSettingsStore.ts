@@ -2,6 +2,10 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { ThemePreset, ColorMode, AnimationIntensity, ConnectionMode, AutoLockMinutes, ChatLayout } from '@/lib/types';
 import { themePresets } from '@/lib/themes';
+import {
+  PIN_STORAGE_KEY, checkPin, createPin, forgetPin, markLocked, pinState, shouldStartLocked,
+  type PinCheck,
+} from '@/lib/privacyPin';
 
 interface SettingsState {
   displayName: string;
@@ -18,6 +22,8 @@ interface SettingsState {
   privacyLock: boolean;
   autoLockMinutes: AutoLockMinutes;
   isLocked: boolean;
+  /** Privacy Lock was on before it required a PIN, so it is off until one is chosen. */
+  privacyLockNeedsPin: boolean;
   chatLayout: ChatLayout;
 
   setDisplayName: (name: string) => void;
@@ -31,10 +37,13 @@ interface SettingsState {
   setDnd: (dnd: boolean) => void;
   setConnectionMode: (mode: ConnectionMode) => void;
   setBridgeUrl: (url: string) => void;
-  setPrivacyLock: (enabled: boolean) => void;
+  /** Turn the lock on with a new PIN. False when the PIN could not be saved. */
+  enablePrivacyLock: (pin: string) => Promise<boolean>;
+  disablePrivacyLock: () => void;
+  dismissPinNotice: () => void;
   setAutoLockMinutes: (minutes: AutoLockMinutes) => void;
   lock: () => void;
-  unlock: () => void;
+  unlock: (pin: string) => Promise<PinCheck>;
   setChatLayout: (layout: ChatLayout) => void;
 }
 
@@ -42,7 +51,7 @@ const ENERGY_PRESETS = { minimal: 15, balanced: 50, expressive: 75, hyper: 100 }
 
 export const useSettingsStore = create<SettingsState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       displayName: 'Ping',
       theme: 'mint',
       colorMode: 'dark',
@@ -54,9 +63,11 @@ export const useSettingsStore = create<SettingsState>()(
       dnd: false,
       connectionMode: 'demo',
       bridgeUrl: 'ws://127.0.0.1:3939/ping',
-      privacyLock: false,
+      // Both come from the PIN record, never from the saved settings (see merge).
+      privacyLock: pinState().enabled,
       autoLockMinutes: 15,
-      isLocked: false,
+      isLocked: pinState().locked,
+      privacyLockNeedsPin: false,
       chatLayout: 'bubbles',
 
       setDisplayName: (displayName) => set({ displayName }),
@@ -70,10 +81,28 @@ export const useSettingsStore = create<SettingsState>()(
       setDnd: (dnd) => set({ dnd }),
       setConnectionMode: (connectionMode) => set({ connectionMode }),
       setBridgeUrl: (bridgeUrl) => set({ bridgeUrl }),
-      setPrivacyLock: (privacyLock) => set({ privacyLock }),
+      enablePrivacyLock: async (pin) => {
+        if (!(await createPin(pin))) return false;
+        set({ privacyLock: true, privacyLockNeedsPin: false });
+        return true;
+      },
+      disablePrivacyLock: () => {
+        if (get().isLocked) return;
+        forgetPin();
+        set({ privacyLock: false });
+      },
+      dismissPinNotice: () => set({ privacyLockNeedsPin: false }),
       setAutoLockMinutes: (autoLockMinutes) => set({ autoLockMinutes }),
-      lock: () => set({ isLocked: true }),
-      unlock: () => set({ isLocked: false }),
+      lock: () => {
+        if (!get().privacyLock) return;
+        markLocked();
+        set({ isLocked: true });
+      },
+      unlock: async (pin) => {
+        const result = await checkPin(pin);
+        if (result.ok) set({ isLocked: false });
+        return result;
+      },
       setChatLayout: (chatLayout) => set({ chatLayout }),
     }),
     {
@@ -90,10 +119,19 @@ export const useSettingsStore = create<SettingsState>()(
         dnd: state.dnd,
         connectionMode: state.connectionMode,
         bridgeUrl: state.bridgeUrl,
-        privacyLock: state.privacyLock,
         autoLockMinutes: state.autoLockMinutes,
         chatLayout: state.chatLayout,
       }),
+      merge: (persisted, current) => {
+        const saved = (persisted ?? {}) as Partial<SettingsState>;
+        const { enabled, locked } = pinState();
+        const merged = { ...current, ...saved, privacyLock: enabled };
+        return {
+          ...merged,
+          isLocked: locked || (enabled && shouldStartLocked(merged.autoLockMinutes)),
+          privacyLockNeedsPin: saved.privacyLock === true && !enabled,
+        };
+      },
     },
   ),
 );
@@ -124,6 +162,17 @@ function applyColorMode() {
 let mqListener: ((e: MediaQueryListEvent) => void) | null = null;
 
 if (typeof document !== 'undefined') {
+  // Lock, unlock and turn on or off in every open tab together.
+  window.addEventListener('storage', (e) => {
+    if (e.key !== PIN_STORAGE_KEY) return;
+    const { enabled, locked } = pinState();
+    if (!enabled && useSettingsStore.getState().isLocked) {
+      // Another tab erased this browser's data; start over without the old copy.
+      window.location.reload();
+      return;
+    }
+    useSettingsStore.setState({ privacyLock: enabled, isLocked: locked });
+  });
   setTimeout(() => { applyThemeToCSS(); applyColorMode(); }, 0);
   useSettingsStore.subscribe((state, prev) => {
     if (state.theme !== prev.theme) applyThemeToCSS();

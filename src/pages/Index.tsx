@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { toast } from 'sonner';
 import { useAnalytics } from '@/hooks/useAnalytics';
 import { useNavigate } from 'react-router-dom';
 import { MessageCircle } from 'lucide-react';
@@ -21,6 +22,8 @@ import { WebhookPanel } from '@/components/ping/WebhookPanel';
 import { ClaimChannelModal } from '@/components/ping/ClaimChannelModal';
 import { EventFeed } from '@/components/ping/EventFeed';
 import { KeyboardShortcutsHelp } from '@/components/ping/KeyboardShortcutsHelp';
+import { PrivacyLockCard } from '@/components/ping/PrivacyLockCard';
+import { usePrivacyLock } from '@/hooks/usePrivacyLock';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import { usePingStore } from '@/stores/usePingStore';
@@ -130,9 +133,6 @@ const Index = () => {
     return () => window.removeEventListener('ping:startTour', handler);
   }, []);
   const connectionMode = useSettingsStore((s) => s.connectionMode);
-  const privacyLock = useSettingsStore((s) => s.privacyLock);
-  const autoLockMinutes = useSettingsStore((s) => s.autoLockMinutes);
-  const lock = useSettingsStore((s) => s.lock);
   const isDemoMode = connectionMode === 'demo';
 
   useEffect(() => {
@@ -147,39 +147,16 @@ const Index = () => {
     if (writeToken) stopAmbientReel();
   }, [writeToken, connectionMode]);
 
-  // Privacy Lock: inactivity timer
-  const inactivityTimer = useRef<number | null>(null);
-  const lastResetTs = useRef(Date.now());
-
-  const resetInactivityTimer = useCallback(() => {
-    if (inactivityTimer.current) clearTimeout(inactivityTimer.current);
-    inactivityTimer.current = window.setTimeout(() => lock(), autoLockMinutes * 60 * 1000);
-  }, [autoLockMinutes, lock]);
+  usePrivacyLock();
+  const isLocked = useSettingsStore((s) => s.isLocked);
+  const privacyLockNeedsPin = useSettingsStore((s) => s.privacyLockNeedsPin);
+  const dismissPinNotice = useSettingsStore((s) => s.dismissPinNotice);
 
   useEffect(() => {
-    if (!privacyLock) {
-      if (inactivityTimer.current) clearTimeout(inactivityTimer.current);
-      return;
-    }
-    lastResetTs.current = Date.now();
-    resetInactivityTimer();
-    const onImmediate = () => { lastResetTs.current = Date.now(); resetInactivityTimer(); };
-    const onMouseMove = () => {
-      const now = Date.now();
-      if (now - lastResetTs.current < 3000) return;
-      lastResetTs.current = now;
-      resetInactivityTimer();
-    };
-    window.addEventListener('keydown', onImmediate);
-    window.addEventListener('touchstart', onImmediate);
-    window.addEventListener('mousemove', onMouseMove);
-    return () => {
-      if (inactivityTimer.current) clearTimeout(inactivityTimer.current);
-      window.removeEventListener('keydown', onImmediate);
-      window.removeEventListener('touchstart', onImmediate);
-      window.removeEventListener('mousemove', onMouseMove);
-    };
-  }, [privacyLock, resetInactivityTimer]);
+    if (!privacyLockNeedsPin) return;
+    toast.info('Privacy Lock now needs a PIN. It is off until you choose one in Settings.', { duration: 12000 });
+    dismissPinNotice();
+  }, [privacyLockNeedsPin, dismissPinNotice]);
 
   const controlProps = {
     onConnect: () => setShowConnect(true),
@@ -205,6 +182,29 @@ const Index = () => {
   });
 
   const landscapeHideChat = isMobile && isLandscape;
+
+  // Locked: the face keeps reacting, but no panel, dialog or menu is rendered, so
+  // nothing with an event, a message or a token in it is on the page.
+  if (isLocked) {
+    return (
+      <div ref={pullRef} className="h-[100svh] flex flex-col overflow-hidden bg-background select-none">
+        <h1 className="sr-only">Ping is locked</h1>
+        <header
+          className="flex-none flex items-center gap-3 px-4 lg:px-5 py-2 z-10 border-b border-border/50"
+          style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top))' }}
+        >
+          <PingWordmark />
+          <StatusChip />
+        </header>
+        <main className="flex-1 min-h-0 flex flex-col">
+          <div className="relative flex-1 min-h-0"><FaceCanvas /></div>
+          <div className="flex-none flex justify-center px-4 pt-4" style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}>
+            <PrivacyLockCard />
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div ref={pullRef} className="h-[100svh] flex flex-col overflow-hidden bg-background select-none [&_.chat-selectable]:select-text">
