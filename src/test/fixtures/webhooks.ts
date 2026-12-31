@@ -55,6 +55,21 @@ export const stripeChargeFailed = {
   data: { object: { amount: 2500, currency: 'eur' } },
 };
 
+/** A trimmed orders/paid delivery, keeping the customer details Ping must never store. */
+export const shopifyOrderPaid = {
+  id: 5820982911946,
+  email: 'jon@example.com',
+  contact_email: 'jon@example.com',
+  currency: 'USD',
+  total_price: '49.99',
+  financial_status: 'paid',
+  test: false,
+  name: '#1042',
+  customer: { first_name: 'Jon', last_name: 'Snow', phone: '+15555550100' },
+  shipping_address: { address1: '123 Amoebobacterieae St', city: 'Ottawa' },
+  line_items: [{ title: 'Secret birthday present', price: '49.99' }],
+};
+
 export const vercelDeploymentError = {
   id: 'jZbLmNoPqRsTuV',
   type: 'deployment.error',
@@ -87,6 +102,7 @@ export const ALL_FIXTURES: Array<{ name: string; headers: Record<string, string>
   { name: 'githubIssueLabeled', headers: { 'x-github-event': 'issues' }, body: githubIssueLabeled },
   { name: 'stripePaymentSucceeded', headers: { 'stripe-signature': 't=1,v1=deadbeef' }, body: stripePaymentSucceeded },
   { name: 'stripeChargeFailed', headers: { 'stripe-signature': 't=1,v1=deadbeef' }, body: stripeChargeFailed },
+  { name: 'shopifyOrderPaid', headers: { 'x-shopify-topic': 'orders/paid', 'x-shopify-webhook-id': 'b54557e4-bdd9-4b37-8a5f-bf7d70bcd043' }, body: shopifyOrderPaid },
   { name: 'vercelDeploymentError', headers: { 'x-vercel-signature': 'deadbeef' }, body: vercelDeploymentError },
   { name: 'vercelDeploymentSucceeded', headers: { 'x-vercel-signature': 'deadbeef' }, body: vercelDeploymentSucceeded },
 ];

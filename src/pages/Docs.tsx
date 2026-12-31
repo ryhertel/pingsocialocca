@@ -360,7 +360,7 @@ export default function Docs() {
         <section className="space-y-3">
           <h1 className="text-2xl font-bold text-foreground">Ping Integration Guide</h1>
           <p className="text-sm text-muted-foreground leading-relaxed">
-            Point a webhook at Ping and watch it react. GitHub, Stripe and Vercel work as they come — anything else just needs a title.            This guide covers the schema, per-connector setup, cURL examples and troubleshooting.
+            Point a webhook at Ping and watch it react. GitHub, Stripe, Shopify and Vercel work as they come — anything else just needs a title.            This guide covers the schema, per-connector setup, cURL examples and troubleshooting.
           </p>
 
           {/* Search bar */}
@@ -430,7 +430,7 @@ export default function Docs() {
                   </p>
                   <CodeBlock code={SCHEMA_EXAMPLE} lang="json" />
                   <p className="text-sm text-muted-foreground leading-relaxed">
-                    Sending a raw payload from GitHub, Stripe or Vercel instead? Don't reshape
+                    Sending a raw payload from GitHub, Stripe, Shopify or Vercel instead? Don't reshape
                     it — Ping recognises those and maps them itself. Nothing in between required.
                   </p>
                 </section>

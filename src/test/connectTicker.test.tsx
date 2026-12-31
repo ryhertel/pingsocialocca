@@ -121,7 +121,7 @@ describe('<ConnectTicker />', () => {
 describe('ticker brand icons', () => {
   beforeEach(() => localStorage.clear());
 
-  const brandIds = ['github', 'stripe', 'vercel', 'sentry', 'linear', 'slack', 'discord', 'watchrr'];
+  const brandIds = ['github', 'stripe', 'shopify', 'vercel', 'sentry', 'linear', 'slack', 'discord', 'watchrr'];
 
   it('shows an app icon for every named service, Watchrr included', () => {
     for (const id of brandIds) {

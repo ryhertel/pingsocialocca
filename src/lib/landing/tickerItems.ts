@@ -6,6 +6,7 @@ export type TickerMood = 'proud' | 'oops' | 'surprise' | 'curious';
 const TEASERS: Record<string, { line: string; mood: TickerMood }> = {
   github: { line: 'push to main → fireworks', mood: 'proud' },
   stripe: { line: 'a sale lands → Ping beams', mood: 'proud' },
+  shopify: { line: 'an order is paid → ka-ching', mood: 'proud' },
   vercel: { line: 'deploy ships → victory lap', mood: 'proud' },
   watchrr: { line: 'a service goes down → Ping winces', mood: 'oops' },
   sentry: { line: 'new error → a polite uh-oh', mood: 'oops' },

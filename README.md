@@ -21,14 +21,14 @@ Ping gives your notifications a face. Point a webhook at it — a deploy, a paym
 alert, a line of text — and a pair of eyes reacts with an expression, a sound and a
 burst of colour.
 
-GitHub, Stripe and Vercel work by pasting a URL: Ping maps their payloads server-side, so
+GitHub, Stripe, Shopify and Vercel work by pasting a URL: Ping maps their payloads server-side, so
 there is no Zapier step in between. Anything else that can POST JSON works too, and the
 only required field is a title.
 
 ## Features
 
 - 👀 **Expressive face** — a canvas of eyes that emotes, with synthesized sound and particle spectacles
-- 🔌 **Direct webhooks** — GitHub, Stripe and Vercel payloads are adapted server-side; no middleware
+- 🔌 **Direct webhooks** — GitHub, Stripe, Shopify and Vercel payloads are adapted server-side; no middleware
 - 🔑 **No account** — one click mints a channel and a webhook URL you can paste anywhere
 - 📡 **Real-time event feed** — searchable, filterable, streamed over SSE
 - 🎚️ **Severity as intensity** — 0 is ambient and stays quiet, 3 wakes you up
@@ -73,7 +73,7 @@ curl -X POST "<your webhook URL>" \
 ```
 
 Ping reads the title for keywords, so that one reacts with a ka-ching and a coin shower
-without any further configuration. For GitHub, Stripe or Vercel, paste the same URL into
+without any further configuration. For GitHub, Stripe, Shopify or Vercel, paste the same URL into
 their webhook settings — their raw payloads are understood as they come.
 
 
