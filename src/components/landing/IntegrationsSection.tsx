@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import {
-  Webhook, CreditCard, Github, MessageSquare, Gamepad2,
+  Webhook, CreditCard, ShoppingBag, Github, MessageSquare, Gamepad2,
   SquareKanban, Bug, Triangle, Plug, BookOpen, Bot, Activity,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 
 // Same names as the template icons, so a card can never drift from its connector.
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
-  Webhook, CreditCard, Github, MessageSquare, Gamepad2, SquareKanban, Bug, Triangle, Bot, Activity,
+  Webhook, CreditCard, ShoppingBag, Github, MessageSquare, Gamepad2, SquareKanban, Bug, Triangle, Bot, Activity,
 };
 
 /** How each connector reaches Ping, said the way a spec sheet would. */

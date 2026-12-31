@@ -90,7 +90,7 @@ export function ClaimChannelModal({ open, onOpenChange }: ClaimChannelModalProps
         ) : (
           <div className="space-y-4 min-w-0">
             <p className="text-sm text-muted-foreground">
-              Point any webhook here. Ping understands GitHub, Stripe and Vercel payloads as they
+              Point any webhook here. Ping understands GitHub, Stripe, Shopify and Vercel payloads as they
               come — no middleware in between.
             </p>
 

@@ -18,7 +18,7 @@ export function SchemaSection() {
       <div className="max-w-3xl mx-auto">
         <motion.div {...anim}>
           <SectionHeader label="POST /ingest" title="A title is all it needs.">
-            Everything else is optional — and raw GitHub, Stripe or Vercel payloads work as they come.
+            Everything else is optional — and raw GitHub, Stripe, Shopify or Vercel payloads work as they come.
           </SectionHeader>
         </motion.div>
 

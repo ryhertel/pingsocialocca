@@ -83,6 +83,69 @@ describe('adaptRequest — Stripe and Vercel', () => {
   });
 });
 
+describe('adaptRequest — sales', () => {
+  const stripe = (body: Record<string, unknown>) => eventOf(adaptRequest(req({ 'stripe-signature': 't=1,v1=deadbeef' }, body)));
+  const shopify = (topic: string, body: unknown, more: Record<string, string> = {}) =>
+    adaptRequest(req({ 'x-shopify-topic': topic, 'x-shopify-webhook-id': 'delivery-1', ...more }, body));
+
+  it('tags one Stripe event per payment as the sale, not every success around it', () => {
+    expect(stripe(f.stripePaymentSucceeded).tags).toContain('sale');
+    for (const type of ['charge.succeeded', 'invoice.paid', 'customer.created', 'checkout.session.completed']) {
+      expect(stripe({ ...f.stripePaymentSucceeded, type }).tags, type).not.toContain('sale');
+    }
+    expect(stripe(f.stripeChargeFailed).tags).not.toContain('sale');
+  });
+
+  it('marks Stripe test payments', () => {
+    expect(stripe({ ...f.stripePaymentSucceeded, livemode: false }).tags).toContain('test');
+    expect(stripe({ ...f.stripePaymentSucceeded, livemode: true }).tags).not.toContain('test');
+  });
+
+  it('does not shrink currencies that have no cents', () => {
+    const e = stripe({ ...f.stripePaymentSucceeded, data: { object: { amount: 5000, currency: 'jpy' } } });
+    expect(e.title).toBe('Payment received: 5000 JPY');
+  });
+
+  it('turns a paid Shopify order into a sale with its total', () => {
+    const e = eventOf(shopify('orders/paid', f.shopifyOrderPaid));
+    expect(e).toMatchObject({ source: 'shopify', eventType: 'success', severity: 1, title: 'Sale: 49.99 USD' });
+    expect(e.tags).toEqual(['shopify', 'payment', 'sale']);
+  });
+
+  it('keeps nothing about the customer or what they bought', () => {
+    const kept = JSON.stringify(eventOf(shopify('orders/paid', f.shopifyOrderPaid)));
+    for (const secret of ['jon@example.com', 'Jon', 'Snow', '5555550100', 'Amoebobacterieae', 'Ottawa', 'birthday', '1042']) {
+      expect(kept, secret).not.toContain(secret);
+    }
+  });
+
+  it('counts an order once, however many ways Shopify reports it', () => {
+    const paid = eventOf(shopify('orders/paid', f.shopifyOrderPaid));
+    const created = eventOf(shopify('orders/create', f.shopifyOrderPaid, { 'x-shopify-webhook-id': 'delivery-2' }));
+    expect(created.dedupeKey).toBe(paid.dedupeKey);
+    expect(shopify('orders/create', { ...f.shopifyOrderPaid, financial_status: 'pending' })!.result?.kind).toBe('ignore');
+  });
+
+  it('lets the test button be pressed more than once, and says it is a test', () => {
+    const first = eventOf(shopify('orders/paid', f.shopifyOrderPaid, { 'x-shopify-test': 'true' }));
+    const again = eventOf(shopify('orders/paid', f.shopifyOrderPaid, { 'x-shopify-test': 'true', 'x-shopify-webhook-id': 'delivery-2' }));
+    expect(first.tags).toContain('test');
+    expect(again.dedupeKey).not.toBe(first.dedupeKey);
+  });
+
+  it('never celebrates a refund or a canceled order', () => {
+    for (const topic of ['refunds/create', 'orders/cancelled']) {
+      const e = eventOf(shopify(topic, f.shopifyOrderPaid));
+      expect(e.eventType).toBe('warning');
+      expect(e.tags).not.toContain('sale');
+    }
+  });
+
+  it('ignores the rest of the store instead of rejecting it', () => {
+    expect(shopify('products/update', { id: 1, title: 'Mug' })!.result?.kind).toBe('ignore');
+  });
+});
+
 describe('adaptRequest — the ladder', () => {
   it('never hijacks a native payload, even with a provider header present', () => {
     expect(adaptRequest(req({ 'x-github-event': 'push' }, f.nativePayload))).toBeNull();

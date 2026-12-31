@@ -3,7 +3,7 @@ import { SectionHeader } from './SectionHeader';
 
 const howItWorks = [
   { step: '01', title: 'Open Ping', desc: 'It starts reacting immediately — no account, nothing to install.' },
-  { step: '02', title: 'Make it yours', desc: 'One click gives you a webhook URL and an email address. Paste the URL into GitHub, Stripe or Vercel, or forward mail to the address.' },
+  { step: '02', title: 'Make it yours', desc: 'One click gives you a webhook URL and an email address. Paste the URL into GitHub, Stripe, Shopify or Vercel, or forward mail to the address.' },
   { step: '03', title: 'Watch it react', desc: 'Ping reads each event and answers with an expression, a sound and a spectacle.' },
 ];
 

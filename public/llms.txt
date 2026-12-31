@@ -9,4 +9,4 @@ Ping gives AI agents and automations a face. Send events via HTTP webhooks or co
 - [Home](/): Product overview, features, integrations.
 - [App](/app): The Ping interface — animated face, chat, and live connection status.
 - [Docs](/docs): Integration guide, event JSON schema, cURL examples, troubleshooting.
-- [Connectors](/connectors): Pre-built connector templates for webhooks, GitHub, Stripe, and more.
+- [Connectors](/connectors): Pre-built connector templates for webhooks, GitHub, Stripe, Shopify, and more.

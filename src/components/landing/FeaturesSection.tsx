@@ -5,7 +5,7 @@ import { SectionHeader } from './SectionHeader';
 const features = [
   { icon: Eye, title: 'Always-on presence', desc: 'A face for a spare screen that reacts the moment something happens, so you notice without checking.' },
   { icon: Zap, title: 'Instant reactions', desc: 'Events stream in live. No refresh, no inbox to open, nothing to poll.' },
-  { icon: Plug, title: 'Connect anything', desc: 'Webhooks, email-in, a WebSocket bridge or plain curl. GitHub, Stripe and Vercel work as they come.' },
+  { icon: Plug, title: 'Connect anything', desc: 'Webhooks, email-in, a WebSocket bridge or plain curl. GitHub, Stripe, Shopify and Vercel work as they come.' },
   { icon: Shield, title: 'Privacy-first', desc: 'Titles are redacted server-side, tokens are stored only as hashes, and a privacy lock hides everything on screen.' },
   { icon: Bell, title: 'Loud only when it matters', desc: 'Severity decides how big a reaction is. Sound, mute and do-not-disturb are one press away.' },
   { icon: Sparkles, title: 'Demo mode', desc: 'No setup needed to see it. Launch the app and watch it react to scripted events.' },

@@ -9,7 +9,7 @@ import { ConnectorPanel } from '@/components/ping/ConnectorPanel';
 import { connectorTemplates } from '@/lib/connectors/connectorTemplates';
 import type { ConnectorTemplate } from '@/lib/connectors/types';
 import {
-  ArrowLeft, Webhook, CreditCard, Github, Send, Copy, Check, Eye, EyeOff, Bot,
+  ArrowLeft, Webhook, CreditCard, ShoppingBag, Github, Send, Copy, Check, Eye, EyeOff, Bot,
   MessageSquare, Gamepad2, SquareKanban, Bug, Triangle, Activity,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -20,6 +20,7 @@ import { toast } from 'sonner';
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   Webhook,
   CreditCard,
+  ShoppingBag,
   Github,
   Bot,
   MessageSquare,

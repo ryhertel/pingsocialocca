@@ -1,4 +1,4 @@
-import { siDiscord, siGithub, siLinear, siSentry, siStripe, siVercel } from 'simple-icons';
+import { siDiscord, siGithub, siLinear, siSentry, siShopify, siStripe, siVercel } from 'simple-icons';
 
 /**
  * The marks the ticker shows beside each service, so a visitor can see at a glance
@@ -24,6 +24,7 @@ const glyph = (i: { path: string; hex: string }): BrandIcon => ({ kind: 'glyph',
 export const BRAND_ICONS: Record<string, BrandIcon> = {
   github: glyph(siGithub),
   stripe: glyph(siStripe),
+  shopify: glyph(siShopify),
   vercel: glyph(siVercel),
   sentry: glyph(siSentry),
   linear: glyph(siLinear),

@@ -243,9 +243,25 @@ const githubAdapter: Adapter = {
 const STRIPE_FAILURE = /(failed|payment_failed|dispute|refund)/i;
 const STRIPE_SUCCESS = /(succeeded|paid|created|completed)/i;
 
+/** Currencies Stripe counts in whole units, so 5000 JPY arrives as 5000. */
+const ZERO_DECIMAL = new Set([
+  'BIF', 'CLP', 'DJF', 'GNF', 'JPY', 'KMF', 'KRW', 'MGA', 'PYG', 'RWF', 'VND', 'VUV', 'XAF', 'XOF', 'XPF',
+]);
+
+/**
+ * Tags a finished sale, once per sale, so anything reading the feed can celebrate
+ * it without guessing from the wording. One Stripe payment can send half a dozen
+ * "succeeded" events; only this one is tagged.
+ */
+const SALE_TAG = 'sale';
+/** Tags anything a provider marked as a test, so it is never counted as real money. */
+const TEST_TAG = 'test';
+const STRIPE_SALE = 'payment_intent.succeeded';
+
 function formatAmount(amountMinor: number | null, currency: string | null): string | null {
   if (amountMinor === null) return null;
   const code = (currency ?? 'usd').toUpperCase().slice(0, 4);
+  if (ZERO_DECIMAL.has(code)) return `${amountMinor} ${code}`;
   return `${(amountMinor / 100).toFixed(2)} ${code}`;
 }
 
@@ -287,11 +303,78 @@ const stripeAdapter: Adapter = {
         severity: 1,
         title: amount ? `Payment received: ${amount}` : `Stripe ${noun} succeeded`,
         body: type,
-        tags: tagList('stripe', 'payment'),
+        tags: tagList(
+          'stripe',
+          'payment',
+          type === STRIPE_SALE ? SALE_TAG : null,
+          b.livemode === false ? TEST_TAG : null,
+        ),
       } };
     }
 
     return { kind: 'ignore', reason: `stripe:${type}` };
+  },
+};
+
+// ── Shopify ──
+
+/** Shopify sends amounts as decimal strings ("49.99"), already in whole units. */
+function shopifyAmount(value: unknown, currency: string | null): string | null {
+  const text = str(value, 20);
+  if (!text || !/^\d+(\.\d{1,3})?$/.test(text)) return null;
+  return `${text} ${(currency ?? 'USD').toUpperCase().slice(0, 4)}`;
+}
+
+/**
+ * Orders from a Shopify store.
+ *
+ * An order payload is full of the customer: name, email, phone, address, what
+ * they bought. None of it is read here. Only the total, the currency and whether
+ * it was a test ever leave this function.
+ */
+const shopifyAdapter: Adapter = {
+  id: 'shopify',
+
+  detect(req) {
+    return typeof req.headers['x-shopify-topic'] === 'string' || req.query.source === 'shopify';
+  },
+
+  adapt(req) {
+    const b = obj(req.body);
+    const topic = str(req.headers['x-shopify-topic'], 60) ?? '';
+    const delivery = str(req.headers['x-shopify-webhook-id'], 80);
+    const test = b.test === true || req.headers['x-shopify-test'] === 'true';
+    const order = num(b.id);
+
+    // "Order payment" and an already-paid "Order creation" are the same sale, so
+    // they share a key and land as one event. Shopify's test button always sends
+    // the same made-up order, so a test is keyed by its delivery instead.
+    if (topic === 'orders/paid' || (topic === 'orders/create' && b.financial_status === 'paid')) {
+      const amount = shopifyAmount(b.total_price ?? b.current_total_price, str(b.currency, 8));
+      return { kind: 'event', event: {
+        source: 'shopify',
+        eventType: 'success',
+        severity: 1,
+        title: amount ? `Sale: ${amount}` : 'New sale on Shopify',
+        body: topic,
+        tags: tagList('shopify', 'payment', SALE_TAG, test ? TEST_TAG : null),
+        dedupeKey: (test || order === null ? delivery : `order:${order}:paid`) ?? undefined,
+      } };
+    }
+
+    if (topic === 'orders/cancelled' || topic === 'refunds/create') {
+      return { kind: 'event', event: {
+        source: 'shopify',
+        eventType: 'warning',
+        severity: 1,
+        title: topic === 'refunds/create' ? 'Shopify refund issued' : 'Shopify order canceled',
+        body: topic,
+        tags: tagList('shopify', 'order', test ? TEST_TAG : null),
+        dedupeKey: delivery ?? undefined,
+      } };
+    }
+
+    return { kind: 'ignore', reason: `shopify:${topic || 'unknown'}` };
   },
 };
 
@@ -769,6 +852,7 @@ const genericAdapter: Adapter = {
 const ADAPTERS: Adapter[] = [
   githubAdapter,
   stripeAdapter,
+  shopifyAdapter,
   vercelAdapter,
   sentryAdapter,
   linearAdapter,
