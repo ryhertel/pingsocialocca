@@ -6,7 +6,6 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { usePrivacyLock } from '@/hooks/usePrivacyLock';
 import { PIN_PATTERN, eraseEverything, pinState } from '@/lib/privacyPin';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 
@@ -103,7 +102,6 @@ export function PrivacyLockCard() {
 
 /** Covers a page that shows channel details while Ping is locked. */
 export function PrivacyLockGate({ children }: { children: ReactNode }) {
-  usePrivacyLock();
   const isLocked = useSettingsStore((s) => s.isLocked);
   if (!isLocked) return <>{children}</>;
   return (

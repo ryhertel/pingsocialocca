@@ -10,6 +10,7 @@ import Connectors from "./pages/Connectors";
 import Docs from "./pages/Docs";
 import NotFound from "./pages/NotFound";
 import { PrivacyLockGate } from "./components/ping/PrivacyLockCard";
+import { usePrivacyLock } from "./hooks/usePrivacyLock";
 import { ScrollManager } from "./components/ScrollManager";
 import { BrandLine } from "@/components/BrandLine";
 
@@ -38,18 +39,22 @@ function PingRoutes() {
   );
 }
 
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <ScrollManager />
-        <PingRoutes />
-        <BrandLine />
-      </BrowserRouter>
-    </TooltipProvider>
-  </QueryClientProvider>
-);
+const App = () => {
+  // Here rather than in a page, so the inactivity timer runs wherever the visitor is.
+  usePrivacyLock();
+  return (
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <ScrollManager />
+          <PingRoutes />
+          <BrandLine />
+        </BrowserRouter>
+      </TooltipProvider>
+    </QueryClientProvider>
+  );
+};
 
 export default App;

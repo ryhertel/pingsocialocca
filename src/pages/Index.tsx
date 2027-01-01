@@ -23,7 +23,6 @@ import { ClaimChannelModal } from '@/components/ping/ClaimChannelModal';
 import { EventFeed } from '@/components/ping/EventFeed';
 import { KeyboardShortcutsHelp } from '@/components/ping/KeyboardShortcutsHelp';
 import { PrivacyLockCard } from '@/components/ping/PrivacyLockCard';
-import { usePrivacyLock } from '@/hooks/usePrivacyLock';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import { usePingStore } from '@/stores/usePingStore';
@@ -152,7 +151,6 @@ const Index = () => {
     if (writeToken) stopAmbientReel();
   }, [writeToken, connectionMode, openedLocked]);
 
-  usePrivacyLock();
   const privacyLockNeedsPin = useSettingsStore((s) => s.privacyLockNeedsPin);
   const dismissPinNotice = useSettingsStore((s) => s.dismissPinNotice);
 
