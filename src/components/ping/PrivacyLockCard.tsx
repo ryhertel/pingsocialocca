@@ -20,6 +20,7 @@ export function PrivacyLockCard() {
   const [pin, setPin] = useState('');
   const [checking, setChecking] = useState(false);
   const [wrong, setWrong] = useState(false);
+  const [broken, setBroken] = useState(() => pinState().broken);
   const [retryAt, setRetryAt] = useState(() => pinState().retryAt);
   const [now, setNow] = useState(() => Date.now());
 
@@ -41,23 +42,25 @@ export function PrivacyLockCard() {
     if (result.ok === false) {
       setPin('');
       setWrong(true);
+      setBroken(pinState().broken);
       setNow(Date.now());
       setRetryAt(result.retryAt);
       setChecking(false);
     }
   };
 
-  const message = waiting
-    ? `Too many wrong PINs. Try again in ${waitSeconds}s.`
+  const message = broken
+    ? 'Ping stays locked because its saved PIN is missing or damaged. The only way back in is to erase this browser\'s Ping data.'
+    : waiting ? `Too many wrong PINs. Try again in ${waitSeconds}s.`
     : wrong ? 'That PIN is not right.' : 'Enter your PIN to unlock.';
 
   return (
     <form onSubmit={submit} className="flex w-full max-w-xs flex-col items-center gap-3 rounded-3xl border border-border/60 bg-card p-6 text-center">
       <Lock className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
-      <p id="privacy-pin-message" role="status" className={wrong || waiting ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>
+      <p id="privacy-pin-message" role="status" className={broken || wrong || waiting ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>
         {message}
       </p>
-      <Input
+      {!broken && <Input
         type="password"
         inputMode="numeric"
         autoComplete="off"
@@ -69,13 +72,13 @@ export function PrivacyLockCard() {
         disabled={waiting}
         onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
         className="text-center"
-      />
-      <Button type="submit" className="w-full" disabled={checking || waiting || !PIN_PATTERN.test(pin)}>
+      />}
+      {!broken && <Button type="submit" className="w-full" disabled={checking || waiting || !PIN_PATTERN.test(pin)}>
         {checking ? 'Checking…' : 'Unlock'}
-      </Button>
+      </Button>}
       <AlertDialog>
         <AlertDialogTrigger asChild>
-          <Button type="button" variant="link" size="sm" className="text-muted-foreground">Forgot PIN?</Button>
+          <Button type="button" variant="link" size="sm" className="text-muted-foreground">{broken ? 'Erase and start over' : 'Forgot PIN?'}</Button>
         </AlertDialogTrigger>
         <AlertDialogContent>
           <AlertDialogHeader>

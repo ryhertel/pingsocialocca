@@ -88,9 +88,57 @@ describe('Privacy Lock', () => {
     localStorage.removeItem('ping-privacy-pin');
 
     const after = await freshStores();
+    expect(after.settings.getState()).toMatchObject({ isLocked: true, privacyLock: true });
     expect(after.chat.getState().messages).toEqual([]);
     expect(after.ingest.getState()).toMatchObject({ writeToken: '', readToken: null, emailAlias: '' });
     expect(after.ingest.getState().channelKey).not.toBe(channel.channelKey);
+  });
+
+  it.each([['deleted', null], ['damaged', '{}']])('stays locked when the PIN record is %s, until erased', async (_, value) => {
+    const before = await freshPage();
+    await before.getState().enablePrivacyLock('4821');
+    if (value === null) localStorage.removeItem('ping-privacy-pin');
+    else localStorage.setItem('ping-privacy-pin', value);
+
+    const after = await freshPage();
+    expect(after.getState()).toMatchObject({ isLocked: true, privacyLock: true });
+    expect((await after.getState().unlock('4821')).ok).toBe(false);
+    expect(await after.getState().enablePrivacyLock('1111')).toBe(false);
+    expect(await after.getState().disablePrivacyLock()).toBe(false);
+    expect((await freshPage()).getState().isLocked).toBe(true);
+
+    (await import('@/lib/privacyPin')).eraseEverything();
+    expect((await freshPage()).getState()).toMatchObject({ isLocked: false, privacyLock: false });
+  });
+
+  it('locks an open tab when the PIN record is deleted from another one', async () => {
+    const store = await freshPage();
+    await store.getState().enablePrivacyLock('4821');
+    localStorage.removeItem('ping-privacy-pin');
+    window.dispatchEvent(new StorageEvent('storage', { key: 'ping-privacy-pin' }));
+    expect(store.getState().isLocked).toBe(true);
+  });
+
+  it('encrypts the bridge address, including one saved by an earlier version', async () => {
+    const url = 'ws://127.0.0.1:4555/private';
+    localStorage.setItem('ping-settings', JSON.stringify({ state: { bridgeUrl: url, theme: 'mint' }, version: 0 }));
+    const before = await freshStores();
+    expect(before.settings.getState().bridgeUrl).toBe(url);
+    await before.settings.getState().enablePrivacyLock('4821');
+    // As left by a lock that did not cover the address yet.
+    localStorage.setItem('ping-settings', JSON.stringify({ state: { bridgeUrl: url, theme: 'mint' }, version: 0 }));
+    localStorage.removeItem('ping-bridge-url');
+    const after = await freshStores();
+    expect(after.settings.getState().bridgeUrl).not.toBe(url);
+    await after.settings.getState().unlock('4821');
+    expect(after.settings.getState().bridgeUrl).toBe(url);
+    await after.flushStored();
+    expect(stored()).not.toContain(url);
+    after.settings.getState().lock();
+    expect(after.settings.getState().bridgeUrl).not.toBe(url);
+    await after.settings.getState().unlock('4821');
+    expect(await after.settings.getState().disablePrivacyLock()).toBe(true);
+    expect((await freshPage()).getState().bridgeUrl).toBe(url);
   });
 
   it('clears private data from memory on lock and keeps what arrives meanwhile', async () => {

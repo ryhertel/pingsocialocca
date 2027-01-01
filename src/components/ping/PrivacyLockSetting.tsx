@@ -51,7 +51,7 @@ export function PrivacyLockSetting() {
       <div className="flex items-center justify-between">
         <div>
           <span className="text-sm">Privacy Lock</span>
-          <p className="text-[10px] text-muted-foreground">Encrypts your chats and channel access. Asks for your PIN after inactivity and each time Ping opens or reloads.</p>
+          <p className="text-[10px] text-muted-foreground">Encrypts your chats, channel access and bridge address. Asks for your PIN after inactivity and each time Ping opens or reloads.</p>
         </div>
         <Switch aria-label="Privacy Lock" checked={privacyLock || choosing} onCheckedChange={onToggle} />
       </div>

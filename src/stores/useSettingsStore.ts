@@ -3,7 +3,8 @@ import { persist } from 'zustand/middleware';
 import type { ThemePreset, ColorMode, AnimationIntensity, ConnectionMode, AutoLockMinutes, ChatLayout } from '@/lib/types';
 import { themePresets } from '@/lib/themes';
 import {
-  PIN_STORAGE_KEY, checkPin, closeLock, createPin, forgetKey, lockedElsewhere, pinState, removePin,
+  BRIDGE_KEY, PIN_STORAGE_KEY, checkPin, closeLock, createPin, forgetKey, lockedElsewhere, onPrivacyLock,
+  openStored, pinState, readStored, removePin, writeStored,
   type PinCheck,
 } from '@/lib/privacyPin';
 
@@ -50,6 +51,20 @@ interface SettingsState {
 
 const ENERGY_PRESETS = { minimal: 15, balanced: 50, expressive: 75, hyper: 100 };
 
+const SETTINGS_KEY = 'ping-settings';
+const DEFAULT_BRIDGE_URL = 'ws://127.0.0.1:3939/ping';
+
+// The bridge address used to be saved with the other settings, which are never encrypted.
+// Move it to its own key, where Privacy Lock protects it.
+try {
+  const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? 'null');
+  if (typeof saved?.state?.bridgeUrl === 'string') {
+    const { bridgeUrl, ...state } = saved.state;
+    if (localStorage.getItem(BRIDGE_KEY) === null) localStorage.setItem(BRIDGE_KEY, bridgeUrl);
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...saved, state }));
+  }
+} catch { /* storage unavailable or unreadable */ }
+
 export const useSettingsStore = create<SettingsState>()(
   persist(
     (set, get) => ({
@@ -63,7 +78,7 @@ export const useSettingsStore = create<SettingsState>()(
       idleChirps: false,
       dnd: false,
       connectionMode: 'demo',
-      bridgeUrl: 'ws://127.0.0.1:3939/ping',
+      bridgeUrl: readStored(BRIDGE_KEY) ?? DEFAULT_BRIDGE_URL,
       // Both come from the PIN record, never from the saved settings (see merge).
       privacyLock: pinState().enabled,
       autoLockMinutes: 15,
@@ -81,8 +96,12 @@ export const useSettingsStore = create<SettingsState>()(
       setIdleChirps: (idleChirps) => set({ idleChirps }),
       setDnd: (dnd) => set({ dnd }),
       setConnectionMode: (connectionMode) => set({ connectionMode }),
-      setBridgeUrl: (bridgeUrl) => set({ bridgeUrl }),
+      setBridgeUrl: (bridgeUrl) => {
+        set({ bridgeUrl });
+        writeStored(BRIDGE_KEY, bridgeUrl);
+      },
       enablePrivacyLock: async (pin) => {
+        writeStored(BRIDGE_KEY, get().bridgeUrl);
         if (!(await createPin(pin))) return false;
         set({ privacyLock: true, privacyLockNeedsPin: false });
         return true;
@@ -107,7 +126,7 @@ export const useSettingsStore = create<SettingsState>()(
       setChatLayout: (chatLayout) => set({ chatLayout }),
     }),
     {
-      name: 'ping-settings',
+      name: SETTINGS_KEY,
       partialize: (state) => ({
         displayName: state.displayName,
         theme: state.theme,
@@ -119,7 +138,6 @@ export const useSettingsStore = create<SettingsState>()(
         idleChirps: state.idleChirps,
         dnd: state.dnd,
         connectionMode: state.connectionMode,
-        bridgeUrl: state.bridgeUrl,
         autoLockMinutes: state.autoLockMinutes,
         chatLayout: state.chatLayout,
       }),
@@ -136,6 +154,13 @@ export const useSettingsStore = create<SettingsState>()(
     },
   ),
 );
+
+onPrivacyLock({
+  // An open bridge connection keeps running; only the address is hidden.
+  hide: () => useSettingsStore.setState({ bridgeUrl: DEFAULT_BRIDGE_URL }),
+  // Setting it again also encrypts an address saved before it was protected.
+  restore: async () => useSettingsStore.getState().setBridgeUrl((await openStored(BRIDGE_KEY)) ?? DEFAULT_BRIDGE_URL),
+});
 
 // Export energy presets for UI
 export { ENERGY_PRESETS };

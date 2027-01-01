@@ -24,7 +24,9 @@ export const CHANNEL_KEY = 'ping-channel-key';
 export const CREDENTIALS_KEY = 'ping-channel-credentials';
 /** Lives in sessionStorage; the others live in localStorage. */
 export const SECRET_KEY = 'ping-ingest-secret';
-const PRIVATE_KEYS = [CHAT_KEY, CHANNEL_KEY, CREDENTIALS_KEY, SECRET_KEY];
+/** Always stored while the lock is on, so there is encrypted data to lock even without a channel. */
+export const BRIDGE_KEY = 'ping-bridge-url';
+const PRIVATE_KEYS = [CHAT_KEY, CHANNEL_KEY, CREDENTIALS_KEY, SECRET_KEY, BRIDGE_KEY];
 
 export const PIN_PATTERN = /^\d{4,8}$/;
 
@@ -67,6 +69,20 @@ function load(): PinRecord | null {
     return valid ? (record as PinRecord) : null;
   } catch {
     return null;
+  }
+}
+
+/**
+ * Whether Privacy Lock is on. Encrypted data counts as well as the PIN record, so
+ * deleting or damaging the record leaves Ping locked instead of opening it.
+ * SECRET_KEY is left out: a tab can keep an encrypted one after another turns the lock off.
+ */
+function lockOn(): boolean {
+  if (load()) return true;
+  try {
+    return PRIVATE_KEYS.some((key) => key !== SECRET_KEY && isSealed(area(key).getItem(key)));
+  } catch {
+    return false;
   }
 }
 
@@ -126,7 +142,7 @@ async function unseal(key: CryptoKey, name: string, sealed: string): Promise<str
 export function readStored(key: string): string | null {
   try {
     const value = area(key).getItem(key);
-    return load() || isSealed(value) ? null : value;
+    return lockOn() || isSealed(value) ? null : value;
   } catch {
     return null;
   }
@@ -150,7 +166,7 @@ export function writeStored(key: string, value: string): void {
     return;
   }
   try {
-    if (load() || isSealed(area(key).getItem(key))) return;
+    if (lockOn() || isSealed(area(key).getItem(key))) return;
     put(key, value);
   } catch { /* storage unavailable */ }
 }
@@ -237,19 +253,22 @@ export function onPrivacyLock(state: PrivateState): void {
   privateStates.push(state);
 }
 
-export function pinState(): { enabled: boolean; locked: boolean; retryAt: number } {
+/** `broken` means the PIN record is gone: no PIN can open the data, only erasing is left. */
+export function pinState(): { enabled: boolean; locked: boolean; broken: boolean; retryAt: number } {
   const record = load();
-  return { enabled: record !== null, locked: record !== null && vault === null, retryAt: record?.retryAt ?? 0 };
+  const enabled = lockOn();
+  return { enabled, locked: enabled && vault === null, broken: enabled && !record, retryAt: record?.retryAt ?? 0 };
 }
 
-/** Whether another tab locked Ping, or set a different PIN, since this one was opened. */
+/** Whether another tab locked Ping, or the PIN record changed or vanished, since this one was opened. */
 export function lockedElsewhere(): boolean {
   const record = load();
-  return record !== null && (!vault || vault.salt !== record.salt || (record.lockedAt ?? 0) > vault.openedAt);
+  if (!record) return lockOn();
+  return !vault || vault.salt !== record.salt || (record.lockedAt ?? 0) > vault.openedAt;
 }
 
 export async function createPin(pin: string): Promise<boolean> {
-  if (!PIN_PATTERN.test(pin) || load()) return false;
+  if (!PIN_PATTERN.test(pin) || lockOn()) return false;
   try {
     if (!(await sealEverything(pin))) return false;
     noteActivity();
@@ -272,7 +291,7 @@ export async function removePin(): Promise<boolean> {
       );
       if (vault !== by) return false; // locked while decrypting
       if (writing || !unchanged(before)) continue;
-      // The record goes last: without it, a tab opening now would discard sealed data.
+      // The record goes last: without it, a tab opening now could not open sealed data.
       PRIVATE_KEYS.forEach((key, i) => put(key, plain[i]));
       put(PIN_STORAGE_KEY, null);
       vault = null;
@@ -350,9 +369,7 @@ export function lastActivity(): number {
   try { return Number(localStorage.getItem(ACTIVITY_KEY)) || 0; } catch { return 0; }
 }
 
-// Encrypted data whose PIN record is gone can never be opened again. Start clean.
+// The lock was turned off from another tab, so this tab's encrypted secret has no key any more.
 try {
-  if (!load()) {
-    for (const key of PRIVATE_KEYS) if (isSealed(area(key).getItem(key))) put(key, null);
-  }
+  if (!lockOn() && isSealed(sessionStorage.getItem(SECRET_KEY))) sessionStorage.removeItem(SECRET_KEY);
 } catch { /* storage unavailable */ }
