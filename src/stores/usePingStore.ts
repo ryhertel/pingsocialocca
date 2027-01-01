@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { CHAT_KEY, onPrivacyLock, openStored, readStored, removeStored, writeStored } from '@/lib/privacyPin';
 import type { PersistentState, TransientReaction, ChatMessage, BridgeStatus, DiagnosticsEntry } from '@/lib/types';
 
 let notifyCoalesceTimerId: number | null = null;
@@ -27,6 +28,21 @@ interface PingState {
   setLastError: (error: string | null) => void;
   updateLastEventTs: () => void;
   clearMessages: () => void;
+}
+
+/** Saved messages, without reveal animations or blob URLs. */
+function parseSaved(str: string | null) {
+  if (!str) return null;
+  const parsed = JSON.parse(str);
+  if (parsed?.state?.messages) {
+    parsed.state.messages = parsed.state.messages.map((m: ChatMessage) => ({
+      ...m,
+      isRevealing: false,
+      revealedText: m.text,
+      attachments: m.attachments?.map(({ dataBase64, blobUrl, ...rest }) => rest),
+    }));
+  }
+  return parsed;
 }
 
 export const usePingStore = create<PingState>()(
@@ -96,24 +112,10 @@ export const usePingStore = create<PingState>()(
       clearMessages: () => set({ messages: [] }),
     }),
     {
-      name: 'ping-chat-messages',
+      name: CHAT_KEY,
       partialize: (state) => ({ messages: state.messages }),
       storage: {
-        getItem: (name) => {
-          const str = localStorage.getItem(name);
-          if (!str) return null;
-          const parsed = JSON.parse(str);
-          // On hydration: stop revealing animations & strip blob URLs
-          if (parsed?.state?.messages) {
-            parsed.state.messages = parsed.state.messages.map((m: ChatMessage) => ({
-              ...m,
-              isRevealing: false,
-              revealedText: m.text,
-              attachments: m.attachments?.map(({ dataBase64, blobUrl, ...rest }) => rest),
-            }));
-          }
-          return parsed;
-        },
+        getItem: (name) => parseSaved(readStored(name)),
         setItem: (name, value) => {
           // Strip heavy attachment data before persisting
           const clone = JSON.parse(JSON.stringify(value));
@@ -123,10 +125,22 @@ export const usePingStore = create<PingState>()(
               attachments: m.attachments?.map(({ dataBase64: _d, blobUrl: _b, ...rest }) => rest),
             }));
           }
-          localStorage.setItem(name, JSON.stringify(clone));
+          writeStored(name, JSON.stringify(clone));
         },
-        removeItem: (name) => localStorage.removeItem(name),
+        removeItem: removeStored,
       },
     },
   ),
 );
+
+onPrivacyLock({
+  hide: () => usePingStore.setState({ messages: [] }),
+  restore: async () => {
+    const saved: ChatMessage[] = parseSaved(await openStored(CHAT_KEY))?.state?.messages ?? [];
+    // Keep what arrived while Ping was locked.
+    usePingStore.setState((s) => {
+      const known = new Set(saved.map((m) => m.id));
+      return { messages: [...saved, ...s.messages.filter((m) => !known.has(m.id))].slice(-50) };
+    });
+  },
+});

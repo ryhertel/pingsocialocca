@@ -7,18 +7,11 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { usePrivacyLock } from '@/hooks/usePrivacyLock';
-import { PIN_PATTERN, forgetPin, pinState } from '@/lib/privacyPin';
-import { useIngestStore } from '@/stores/useIngestStore';
-import { usePingStore } from '@/stores/usePingStore';
+import { PIN_PATTERN, eraseEverything, pinState } from '@/lib/privacyPin';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 
-/** Without the PIN the only way back in is to erase what the lock was hiding. */
 function eraseAndRestart() {
-  usePingStore.getState().clearMessages();
-  const ingest = useIngestStore.getState();
-  ingest.disconnect();
-  ingest.regenerateChannelKey();
-  forgetPin();
+  eraseEverything();
   window.location.reload();
 }
 

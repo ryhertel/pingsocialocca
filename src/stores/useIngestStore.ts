@@ -14,29 +14,30 @@
  *                 cannot send custom headers. Persisted in localStorage next to
  *                 the read token so every tab shares one set.
  *
- * Channel key is always persisted (not sensitive — scopes event routing only).
+ * Channel key is always persisted. All of it is encrypted while Privacy Lock is on.
  */
 
 import { create } from 'zustand';
+import {
+  CHANNEL_KEY as CHANNEL_KEY_STORAGE, CREDENTIALS_KEY as CREDENTIALS_STORAGE, SECRET_KEY as STORAGE_KEY,
+  onPrivacyLock, openStored, pinState, readStored, removeStored, writeStored,
+} from '@/lib/privacyPin';
 import type { NormalizedEvent } from '@/lib/ingest/types';
 
 const MAX_EVENTS = 200;
-const STORAGE_KEY = 'ping-ingest-secret';
-const CHANNEL_KEY_STORAGE = 'ping-channel-key';
-const CREDENTIALS_STORAGE = 'ping-channel-credentials';
 
 // Secret is stored in sessionStorage (scoped to the browser tab) rather than
 // localStorage, so it is cleared on tab/window close and is not accessible
 // to other tabs. Reduces XSS exfiltration risk for a sensitive write token.
 const secretStore = {
   get(): string | null {
-    try { return sessionStorage.getItem(STORAGE_KEY); } catch { return null; }
+    return readStored(STORAGE_KEY);
   },
   set(v: string) {
-    try { sessionStorage.setItem(STORAGE_KEY, v); } catch { /* storage unavailable */ }
+    writeStored(STORAGE_KEY, v);
   },
   remove() {
-    try { sessionStorage.removeItem(STORAGE_KEY); } catch { /* storage unavailable */ }
+    removeStored(STORAGE_KEY);
     // Clean up any legacy localStorage value from older versions.
     try { localStorage.removeItem(STORAGE_KEY); } catch { /* storage unavailable */ }
   },
@@ -46,7 +47,7 @@ const secretStore = {
     try {
       const legacy = localStorage.getItem(STORAGE_KEY);
       if (legacy) {
-        try { sessionStorage.setItem(STORAGE_KEY, legacy); } catch { /* storage unavailable */ }
+        writeStored(STORAGE_KEY, legacy);
         try { localStorage.removeItem(STORAGE_KEY); } catch { /* storage unavailable */ }
         return legacy;
       }
@@ -69,9 +70,8 @@ interface StoredCredentials {
  * invalidated the last one.
  */
 const credentialStore = {
-  load(channelKey: string): { writeToken: string; readToken: string; emailAlias: string } | null {
+  parse(raw: string | null, channelKey: string): { writeToken: string; readToken: string; emailAlias: string } | null {
     try {
-      const raw = localStorage.getItem(CREDENTIALS_STORAGE);
       if (!raw) return null;
       const parsed = JSON.parse(raw) as StoredCredentials;
       // Tokens are only meaningful for the channel they were minted for.
@@ -86,10 +86,10 @@ const credentialStore = {
     }
   },
   save(credentials: StoredCredentials) {
-    try { localStorage.setItem(CREDENTIALS_STORAGE, JSON.stringify(credentials)); } catch { /* storage unavailable */ }
+    writeStored(CREDENTIALS_STORAGE, JSON.stringify(credentials));
   },
   clear() {
-    try { localStorage.removeItem(CREDENTIALS_STORAGE); } catch { /* storage unavailable */ }
+    removeStored(CREDENTIALS_STORAGE);
   },
 };
 
@@ -99,20 +99,16 @@ function generateChannelKey(): string {
   return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-function loadOrCreateChannelKey(): string {
-  try {
-    const stored = localStorage.getItem(CHANNEL_KEY_STORAGE);
-    if (stored && /^[0-9a-f]{32}$/.test(stored)) return stored;
-    const key = generateChannelKey();
-    localStorage.setItem(CHANNEL_KEY_STORAGE, key);
-    return key;
-  } catch {
-    return generateChannelKey();
-  }
+function channelKeyFrom(stored: string | null): string {
+  if (stored && /^[0-9a-f]{32}$/.test(stored)) return stored;
+  const key = generateChannelKey();
+  writeStored(CHANNEL_KEY_STORAGE, key);
+  return key;
 }
 
-const initialChannelKey = loadOrCreateChannelKey();
-const initialCredentials = credentialStore.load(initialChannelKey);
+// Empty when Ping opens locked: the channel is not known until the PIN is entered.
+const initialChannelKey = pinState().locked ? '' : channelKeyFrom(readStored(CHANNEL_KEY_STORAGE));
+const initialCredentials = credentialStore.parse(readStored(CREDENTIALS_STORAGE), initialChannelKey);
 
 interface IngestState {
   events: NormalizedEvent[];
@@ -172,6 +168,8 @@ export const useIngestStore = create<IngestState>()((set, get) => ({
     set((s) => {
       // Deduplicate by id
       if (s.events.some(e => e.id === event.id)) return s;
+      // Locked: the face reacts, but the event is only fetched into the list on unlock.
+      if (pinState().locked) return { lastEventAt: Date.now(), connected: true };
       return {
         events: [event, ...s.events].slice(0, MAX_EVENTS),
         lastEventAt: Date.now(),
@@ -223,7 +221,7 @@ export const useIngestStore = create<IngestState>()((set, get) => ({
     const normalized = key.toLowerCase();
     const previous = get().channelKey;
     set({ channelKey: normalized });
-    try { localStorage.setItem(CHANNEL_KEY_STORAGE, normalized); } catch { /* storage unavailable */ }
+    writeStored(CHANNEL_KEY_STORAGE, normalized);
     // Tokens and the email address belong to the channel they were minted for.
     if (previous !== normalized) {
       set({ readToken: null, writeToken: '', emailAlias: '' });
@@ -261,7 +259,7 @@ export const useIngestStore = create<IngestState>()((set, get) => ({
 
   adoptChannel: ({ channelKey, writeToken, readToken, emailAlias }) => {
     const normalized = channelKey.toLowerCase();
-    try { localStorage.setItem(CHANNEL_KEY_STORAGE, normalized); } catch { /* storage unavailable */ }
+    writeStored(CHANNEL_KEY_STORAGE, normalized);
     credentialStore.save({ channelKey: normalized, writeToken, readToken, emailAlias });
     set({
       channelKey: normalized,
@@ -280,15 +278,37 @@ export const useIngestStore = create<IngestState>()((set, get) => ({
 // Renewing the read token revokes the previous one, so the other open tabs have to
 // pick up the new one instead of each renewing it again and cutting the others off.
 if (typeof window !== 'undefined') {
-  window.addEventListener('storage', (e) => {
+  window.addEventListener('storage', async (e) => {
     if (e.key !== CREDENTIALS_STORAGE) return;
+    const raw = await openStored(CREDENTIALS_STORAGE);
     const { channelKey, readToken } = useIngestStore.getState();
-    const saved = credentialStore.load(channelKey);
+    const saved = credentialStore.parse(raw, channelKey);
     if (saved?.readToken && saved.readToken !== readToken) {
       useIngestStore.setState({ readToken: saved.readToken });
     }
   });
 }
+
+onPrivacyLock({
+  // The channel key and read token stay in this tab's memory so the face keeps
+  // reacting to events while locked. Neither can post events.
+  hide: () => useIngestStore.setState({ events: [], writeToken: '', emailAlias: '', ingestSecret: '' }),
+  restore: async () => {
+    const [key, credentials, secret] = await Promise.all(
+      [CHANNEL_KEY_STORAGE, CREDENTIALS_STORAGE, STORAGE_KEY].map(openStored),
+    );
+    const channelKey = channelKeyFrom(key);
+    const saved = credentialStore.parse(credentials, channelKey);
+    useIngestStore.setState({
+      channelKey,
+      readToken: saved?.readToken || null,
+      writeToken: saved?.writeToken ?? '',
+      emailAlias: saved?.emailAlias ?? '',
+      ingestSecret: secret ?? '',
+      rememberSecret: secret !== null,
+    });
+  },
+});
 
 /**
  * Get the ingest URL derived from Supabase project URL.

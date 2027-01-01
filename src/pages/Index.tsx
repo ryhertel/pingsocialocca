@@ -74,6 +74,7 @@ const Index = () => {
   const writeToken = useIngestStore((s) => s.writeToken);
   const setReadToken = useIngestStore((s) => s.setReadToken);
   const chatLayout = useSettingsStore((s) => s.chatLayout);
+  const isLocked = useSettingsStore((s) => s.isLocked);
 
   const isDocked = chatLayout === 'docked' && !isMobile;
 
@@ -97,13 +98,13 @@ const Index = () => {
         setReadToken(minted);
         return; // storing it re-runs this effect with the token in hand
       }
-      await fetchRecentEventsSecure(channelKey, readToken);
+      if (!isLocked) await fetchRecentEventsSecure(channelKey, readToken);
       if (cancelled) return;
       startSecureStream(channelKey, readToken);
     };
     boot();
     return () => { cancelled = true; stopSecureStream(); };
-  }, [channelKey, readToken, writeToken, ingestSecret, setReadToken]);
+  }, [channelKey, readToken, writeToken, ingestSecret, setReadToken, isLocked]);
 
   useEffect(() => {
     if (!localStorage.getItem('ping:welcomeSeen')) setShowAbout(true);
@@ -135,20 +136,23 @@ const Index = () => {
   const connectionMode = useSettingsStore((s) => s.connectionMode);
   const isDemoMode = connectionMode === 'demo';
 
+  // Opened locked: until the PIN is entered there is no telling whether this browser
+  // has its own channel, so do not play made-up events on its face.
+  const openedLocked = isLocked && !channelKey;
+
   useEffect(() => {
-    if (connectionMode === 'demo') startScriptedDemo();
+    if (connectionMode === 'demo' && !openedLocked) startScriptedDemo();
     return () => stopScriptedDemo();
-  }, [connectionMode]);
+  }, [connectionMode, openedLocked]);
 
   // Someone with a channel of their own is watching real events. The ambient
   // reel is for first-time visitors; left running, it prints made-up events into
   // the readout between real ones.
   useEffect(() => {
     if (writeToken) stopAmbientReel();
-  }, [writeToken, connectionMode]);
+  }, [writeToken, connectionMode, openedLocked]);
 
   usePrivacyLock();
-  const isLocked = useSettingsStore((s) => s.isLocked);
   const privacyLockNeedsPin = useSettingsStore((s) => s.privacyLockNeedsPin);
   const dismissPinNotice = useSettingsStore((s) => s.dismissPinNotice);
 

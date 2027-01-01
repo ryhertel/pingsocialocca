@@ -8,8 +8,24 @@ const freshPage = async () => {
   return (await import('@/stores/useSettingsStore')).useSettingsStore;
 };
 
+const freshStores = async () => {
+  const settings = await freshPage();
+  const { usePingStore } = await import('@/stores/usePingStore');
+  const { useIngestStore } = await import('@/stores/useIngestStore');
+  const { flushStored } = await import('@/lib/privacyPin');
+  return { settings, chat: usePingStore, ingest: useIngestStore, flushStored };
+};
+
+const stored = () => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]);
+const message = (id: string, text: string) => ({ id, role: 'user' as const, text, revealedText: text, isRevealing: false, ts: 1 });
+const channel = {
+  channelKey: 'ab'.repeat(16), writeToken: 'write-token-1', readToken: 'read-token-1', emailAlias: 'alias-1',
+};
+const PRIVATE = ['a private note', channel.channelKey, channel.writeToken, channel.readToken, channel.emailAlias];
+
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   vi.stubGlobal('crypto', webcrypto);
 });
 afterEach(() => {
@@ -34,16 +50,93 @@ describe('Privacy Lock', () => {
     store.getState().lock();
     const reloaded = await freshPage();
     expect(reloaded.getState().isLocked).toBe(true);
-    reloaded.getState().disablePrivacyLock();
+    expect(await reloaded.getState().disablePrivacyLock()).toBe(false);
     expect(reloaded.getState()).toMatchObject({ isLocked: true, privacyLock: true });
   });
 
-  it('starts locked when the auto-lock time passed while Ping was closed', async () => {
+  it('asks for the PIN on every load', async () => {
     const store = await freshPage();
     await store.getState().enablePrivacyLock('4821');
-    expect((await freshPage()).getState().isLocked).toBe(false);
-    localStorage.setItem('ping-last-active', String(Date.now() - 16 * 60_000));
+    expect(store.getState().isLocked).toBe(false);
     expect((await freshPage()).getState().isLocked).toBe(true);
+  });
+
+  it('stores chats and channel access encrypted, and the PIN brings them back after a reload', async () => {
+    const before = await freshStores();
+    before.chat.getState().addMessage(message('1', 'a private note'));
+    before.ingest.getState().adoptChannel(channel);
+    for (const text of PRIVATE) expect(stored()).toContain(text);
+
+    await before.settings.getState().enablePrivacyLock('4821');
+    before.chat.getState().addMessage(message('2', 'written later'));
+    await before.flushStored();
+    for (const text of [...PRIVATE, 'written later']) expect(stored()).not.toContain(text);
+
+    const after = await freshStores();
+    expect(after.chat.getState().messages).toEqual([]);
+    expect(after.ingest.getState()).toMatchObject({ channelKey: '', writeToken: '', readToken: null });
+    expect((await after.settings.getState().unlock('4821')).ok).toBe(true);
+    expect(after.chat.getState().messages.map((m) => m.text)).toEqual(['a private note', 'written later']);
+    expect(after.ingest.getState()).toMatchObject(channel);
+  });
+
+  it('reveals nothing when the PIN record is deleted', async () => {
+    const before = await freshStores();
+    before.chat.getState().addMessage(message('1', 'a private note'));
+    before.ingest.getState().adoptChannel(channel);
+    await before.settings.getState().enablePrivacyLock('4821');
+    localStorage.removeItem('ping-privacy-pin');
+
+    const after = await freshStores();
+    expect(after.chat.getState().messages).toEqual([]);
+    expect(after.ingest.getState()).toMatchObject({ writeToken: '', readToken: null, emailAlias: '' });
+    expect(after.ingest.getState().channelKey).not.toBe(channel.channelKey);
+  });
+
+  it('clears private data from memory on lock and keeps what arrives meanwhile', async () => {
+    const { settings, chat, ingest } = await freshStores();
+    chat.getState().addMessage(message('1', 'a private note'));
+    ingest.getState().adoptChannel(channel);
+    await settings.getState().enablePrivacyLock('4821');
+    settings.getState().lock();
+    expect(chat.getState().messages).toEqual([]);
+    expect(ingest.getState().writeToken).toBe('');
+    chat.getState().addMessage(message('2', 'arrived while locked'));
+    expect(stored()).not.toContain('arrived while locked');
+    await settings.getState().unlock('4821');
+    expect(chat.getState().messages.map((m) => m.id)).toEqual(['1', '2']);
+    expect(ingest.getState()).toMatchObject(channel);
+  });
+
+  it('keeps everything when turned off', async () => {
+    const before = await freshStores();
+    before.chat.getState().addMessage(message('1', 'a private note'));
+    before.ingest.getState().adoptChannel(channel);
+    await before.settings.getState().enablePrivacyLock('4821');
+    expect(await before.settings.getState().disablePrivacyLock()).toBe(true);
+    const after = await freshStores();
+    expect(after.settings.getState()).toMatchObject({ privacyLock: false, isLocked: false });
+    expect(after.chat.getState().messages.map((m) => m.text)).toEqual(['a private note']);
+    expect(after.ingest.getState()).toMatchObject(channel);
+  });
+
+  it('encrypts data saved by the earlier, unencrypted lock at the next unlock', async () => {
+    const before = await freshStores();
+    before.chat.getState().addMessage(message('1', 'a private note'));
+    const salt = '00'.repeat(16);
+    const pin = await webcrypto.subtle.importKey('raw', new TextEncoder().encode('4821'), 'PBKDF2', false, ['deriveBits']);
+    const bits = await webcrypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new Uint8Array(16), iterations: 1000 }, pin, 256);
+    const hash = Buffer.from(bits).toString('hex');
+    localStorage.setItem('ping-privacy-pin', JSON.stringify({ salt, hash, iterations: 1000, locked: true, failures: 0, retryAt: 0 }));
+
+    const after = await freshStores();
+    expect(after.settings.getState().isLocked).toBe(true);
+    expect(after.chat.getState().messages).toEqual([]);
+    expect((await after.settings.getState().unlock('0000')).ok).toBe(false);
+    expect((await after.settings.getState().unlock('4821')).ok).toBe(true);
+    expect(after.chat.getState().messages.map((m) => m.text)).toEqual(['a private note']);
+    await after.flushStored();
+    expect(stored()).not.toContain('a private note');
   });
 
   it('makes guessing wait after five wrong PINs, even for the right one', async () => {

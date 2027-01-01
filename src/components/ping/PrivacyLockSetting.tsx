@@ -25,10 +25,13 @@ export function PrivacyLockSetting() {
     setAgain('');
   };
 
-  const onToggle = (on: boolean) => {
-    if (!on) disable();
-    if (on) setChoosing(true);
-    else reset();
+  const onToggle = async (on: boolean) => {
+    if (on) {
+      setChoosing(true);
+      return;
+    }
+    reset();
+    if (privacyLock && !(await disable())) toast.error('Could not turn off Privacy Lock. Please try again.');
   };
 
   const mismatch = again.length >= pin.length && again.length > 0 && again !== pin;
@@ -48,7 +51,7 @@ export function PrivacyLockSetting() {
       <div className="flex items-center justify-between">
         <div>
           <span className="text-sm">Privacy Lock</span>
-          <p className="text-[10px] text-muted-foreground">Lock after inactivity. Unlocks with a PIN.</p>
+          <p className="text-[10px] text-muted-foreground">Encrypts your chats and channel access. Asks for your PIN after inactivity and each time Ping opens or reloads.</p>
         </div>
         <Switch aria-label="Privacy Lock" checked={privacyLock || choosing} onCheckedChange={onToggle} />
       </div>

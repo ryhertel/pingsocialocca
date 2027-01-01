@@ -1,4 +1,5 @@
-const CACHE_NAME = 'ping-v1';
+// Bumped to drop older caches, which held channel events in readable form.
+const CACHE_NAME = 'ping-v2';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -18,8 +19,8 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  // Network-first for API / supabase calls
-  if (url.pathname.startsWith('/rest/') || url.hostname.includes('supabase')) return;
+  // Only the app's own files are cached, never a response holding someone's data.
+  if (url.origin !== self.location.origin) return;
 
   event.respondWith(
     caches.open(CACHE_NAME).then(async (cache) => {

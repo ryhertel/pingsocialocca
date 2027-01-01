@@ -3,7 +3,7 @@ import { persist } from 'zustand/middleware';
 import type { ThemePreset, ColorMode, AnimationIntensity, ConnectionMode, AutoLockMinutes, ChatLayout } from '@/lib/types';
 import { themePresets } from '@/lib/themes';
 import {
-  PIN_STORAGE_KEY, checkPin, createPin, forgetPin, markLocked, pinState, shouldStartLocked,
+  PIN_STORAGE_KEY, checkPin, closeLock, createPin, forgetKey, lockedElsewhere, pinState, removePin,
   type PinCheck,
 } from '@/lib/privacyPin';
 
@@ -39,7 +39,8 @@ interface SettingsState {
   setBridgeUrl: (url: string) => void;
   /** Turn the lock on with a new PIN. False when the PIN could not be saved. */
   enablePrivacyLock: (pin: string) => Promise<boolean>;
-  disablePrivacyLock: () => void;
+  /** False while locked, or when the data could not be decrypted and stored. */
+  disablePrivacyLock: () => Promise<boolean>;
   dismissPinNotice: () => void;
   setAutoLockMinutes: (minutes: AutoLockMinutes) => void;
   lock: () => void;
@@ -86,17 +87,17 @@ export const useSettingsStore = create<SettingsState>()(
         set({ privacyLock: true, privacyLockNeedsPin: false });
         return true;
       },
-      disablePrivacyLock: () => {
-        if (get().isLocked) return;
-        forgetPin();
+      disablePrivacyLock: async () => {
+        if (get().isLocked || !(await removePin())) return false;
         set({ privacyLock: false });
+        return true;
       },
       dismissPinNotice: () => set({ privacyLockNeedsPin: false }),
       setAutoLockMinutes: (autoLockMinutes) => set({ autoLockMinutes }),
       lock: () => {
         if (!get().privacyLock) return;
-        markLocked();
         set({ isLocked: true });
+        closeLock(true);
       },
       unlock: async (pin) => {
         const result = await checkPin(pin);
@@ -128,7 +129,7 @@ export const useSettingsStore = create<SettingsState>()(
         const merged = { ...current, ...saved, privacyLock: enabled };
         return {
           ...merged,
-          isLocked: locked || (enabled && shouldStartLocked(merged.autoLockMinutes)),
+          isLocked: locked,
           privacyLockNeedsPin: saved.privacyLock === true && !enabled,
         };
       },
@@ -162,16 +163,20 @@ function applyColorMode() {
 let mqListener: ((e: MediaQueryListEvent) => void) | null = null;
 
 if (typeof document !== 'undefined') {
-  // Lock, unlock and turn on or off in every open tab together.
+  // Lock and turn on or off in every open tab together. Each tab needs the PIN to open.
   window.addEventListener('storage', (e) => {
     if (e.key !== PIN_STORAGE_KEY) return;
-    const { enabled, locked } = pinState();
-    if (!enabled && useSettingsStore.getState().isLocked) {
-      // Another tab erased this browser's data; start over without the old copy.
+    if (pinState().enabled) {
+      if (!lockedElsewhere()) return;
+      useSettingsStore.setState({ privacyLock: true, isLocked: true });
+      closeLock(false);
+    } else if (useSettingsStore.getState().isLocked) {
+      // Another tab turned the lock off or erased the data; start from what is stored.
       window.location.reload();
-      return;
+    } else {
+      forgetKey();
+      useSettingsStore.setState({ privacyLock: false });
     }
-    useSettingsStore.setState({ privacyLock: enabled, isLocked: locked });
   });
   setTimeout(() => { applyThemeToCSS(); applyColorMode(); }, 0);
   useSettingsStore.subscribe((state, prev) => {
